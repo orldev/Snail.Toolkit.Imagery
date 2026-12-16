@@ -8,8 +8,8 @@ namespace Snail.Toolkit.Imagery.Enlargements;
 /// </remarks>
 public sealed record EnlargementRequest
 {
-    /// <summary>How many times longer each side becomes, from <see cref="EnlargementLimits.LeastScale"/> to <see cref="EnlargementLimits.MostScale"/> and within <see cref="EnlargementLimits.MostPixels"/>.</summary>
-    public int Scale { get; set; } = EnlargementLimits.LeastScale;
+    /// <summary>How many times longer each side becomes, from <see cref="EnlargementLimits.MinScale"/> to <see cref="EnlargementLimits.MaxScale"/> and within <see cref="EnlargementLimits.MaxPixels"/>.</summary>
+    public int Scale { get; set; } = EnlargementLimits.MinScale;
 
     /// <summary>The name of the model that enlarges; the server's default when null.</summary>
     public string? Model { get; init; }

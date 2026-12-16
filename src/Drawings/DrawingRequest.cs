@@ -8,15 +8,15 @@ namespace Snail.Toolkit.Imagery.Drawings;
 /// </remarks>
 public sealed record DrawingRequest
 {
-    /// <summary>The picture in words, at most <see cref="DrawingLimits.MostPromptLength"/> characters.</summary>
+    /// <summary>The picture in words, at most <see cref="DrawingLimits.MaxPromptLength"/> characters.</summary>
     public required string Prompt { get; init; }
 
     /// <summary>The name of the model that draws; the server's default when null.</summary>
     public string? Model { get; init; }
 
-    /// <summary>Width in pixels: a multiple of <see cref="DrawingLimits.SideStep"/> from <see cref="DrawingLimits.LeastSide"/> to <see cref="DrawingLimits.MostSide"/>; the server's choice when null.</summary>
+    /// <summary>Width in pixels: a multiple of <see cref="DrawingLimits.SideStep"/> from <see cref="DrawingLimits.MinSide"/> to <see cref="DrawingLimits.MaxSide"/>; the server's choice when null.</summary>
     /// <remarks>
-    /// From words alone a side left out is <see cref="DrawingLimits.UsualSide"/>. From photos the picture keeps the shape of the first
+    /// From words alone a side left out is <see cref="DrawingLimits.DefaultSide"/>. From photos the picture keeps the shape of the first
     /// one: at about a million pixels when both sides are left out, and from the side that is given when one is.
     /// </remarks>
     public int? Width { get; init; }

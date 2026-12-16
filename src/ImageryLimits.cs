@@ -4,14 +4,14 @@ namespace Snail.Toolkit.Imagery;
 public static class ImageryLimits
 {
     /// <summary>The largest file of a picture that is sent, in bytes.</summary>
-    public const int MostPictureBytes = 50_000_000;
+    public const int MaxPictureBytes = 50_000_000;
 
     /// <summary>The most pixels of a picture that is sent.</summary>
-    public const int MostPicturePixels = 50_000_000;
+    public const int MaxPicturePixels = 50_000_000;
 
     /// <summary>The shortest side of a picture that is sent, in pixels.</summary>
-    public const int LeastPictureSide = 16;
+    public const int MinPictureSide = 16;
 
     /// <summary>The longest the server holds a question open while what it asks after is unfinished.</summary>
-    public static TimeSpan MostWait { get; } = TimeSpan.FromSeconds(50);
+    public static TimeSpan MaxWait { get; } = TimeSpan.FromSeconds(50);
 }

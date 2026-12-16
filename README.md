@@ -47,7 +47,7 @@ CutoutReport report = await imagery.Cutouts.CutOutAsync(photo, windows, cancella
 
 foreach (Silhouette window in report.Silhouettes)
 {
-    byte[]? mask = await imagery.Cutouts.ReadSilhouetteAsync(report.Id, window.Number, SilhouetteForm.Mask, cancellationToken);
+    byte[]? mask = await imagery.Cutouts.ReadSilhouetteAsync(report.Id, window.Number, SilhouetteVariant.Mask, cancellationToken);
 }
 
 await imagery.Cutouts.TryRemoveAsync(report.Id, cancellationToken);
@@ -99,7 +99,7 @@ a class that only cuts takes an `ICutouts`.
 - **What a cutout gives.** Every file is as large as the picture turned the right way up: the thing on transparency, its
   grey mask, or a small JPEG. `Silhouette.Number` is the number of its box; a box with nothing in it has no silhouette.
   `Coverage` says how much of the box is filled, so a caller decides what is too little.
-- **What an enlargement gives.** The same picture with sharper edges and surfaces, at most `EnlargementLimits.MostPixels` of it. What the small picture does not
+- **What an enlargement gives.** The same picture with sharper edges and surfaces, at most `EnlargementLimits.MaxPixels` of it. What the small picture does not
   show is made up: lettering too small to read becomes other letters. What was transparent comes back on white. A megapixel of the result takes about 12 seconds.
 - **What an embedding gives.** A vector of length 1 for each picture, so the sum of the products of two is the cosine between them.
   Only vectors of the same `Model` and `Revision` compare: keep both with the vectors, and name the model in the request. A picture that
@@ -109,8 +109,8 @@ a class that only cuts takes an `ICutouts`.
 - **Embedding does not stand in line** and leaves nothing on the server to remove. While the server has no room for it, such as during a drawing
   from photos, `EmbedAsync` and `EmbedTextAsync` ask again for as long as it takes, minutes at times: give it a token that ends when you no longer wait.
 - **Pictures are kept for a limited time**, until `KeptUntil` of the report. Read them, then remove the work.
-- **`DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` wait out a server that goes down under them** for `ImageryOptions.Patience`, a minute from its first
-  silence unless set, and the first call is waited out too: a server that is off is reported once the patience is over. Cancelling them
+- **`DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` wait out a server that goes down under them** for `ImageryOptions.RetryTimeout`, a minute from its first
+  silence unless set, and the first call is waited out too: a server that is off is reported once that time is over. Cancelling them
   removes the work from the server; after a failure it stays there, so work whose id you kept can still be found. `ReadPictureAsync`,
   `ReadSilhouetteAsync`, `EmbedAsync`, `EmbedTextAsync` and `Models.InstallAsync` wait in the same way, and every silence is logged once when it begins and once when it ends.
 - **No standard resilience handler.** The server holds a question for up to 50 seconds, and `AddStandardResilienceHandler` ends a try

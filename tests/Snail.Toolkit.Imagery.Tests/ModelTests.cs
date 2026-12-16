@@ -73,7 +73,7 @@ public sealed class ModelTests
         Assert.Equal(RefusalTypes.NotFound, refused.Refusal.Type);
     }
 
-    /// <summary>A full disk answers with a status of 507, which is no outage: asking for the whole patience would only delay the answer.</summary>
+    /// <summary>A full disk answers with a status of 507, which is no outage: asking for the whole retry timeout would only delay the answer.</summary>
     [Fact]
     public async Task InstallModel_WithoutRoomForIt_SaysSoAtOnce()
     {

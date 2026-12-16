@@ -86,14 +86,14 @@ public sealed class CutoutTests
     }
 
     [Theory]
-    [InlineData(SilhouetteForm.Cutout, "silhouettes/2")]
-    [InlineData(SilhouetteForm.Mask, "silhouettes/2/mask")]
-    [InlineData(SilhouetteForm.Preview, "silhouettes/2/preview")]
-    public async Task ReadSilhouette_InAForm_ReadsItsBytes(SilhouetteForm form, string path)
+    [InlineData(SilhouetteVariant.Cutout, "silhouettes/2")]
+    [InlineData(SilhouetteVariant.Mask, "silhouettes/2/mask")]
+    [InlineData(SilhouetteVariant.Preview, "silhouettes/2/preview")]
+    public async Task ReadSilhouette_InAVariant_ReadsItsBytes(SilhouetteVariant variant, string path)
     {
         ScriptedServer server = new(() => new HttpResponseMessage { Content = new ByteArrayContent(Picture) });
 
-        byte[]? read = await server.Client().Cutouts.ReadSilhouetteAsync(Id, 2, form);
+        byte[]? read = await server.Client().Cutouts.ReadSilhouetteAsync(Id, 2, variant);
 
         Assert.Equal(Picture, read);
         Assert.Equal($"/cutouts/{Id:D}/{path}", server.Requests[0].Address);

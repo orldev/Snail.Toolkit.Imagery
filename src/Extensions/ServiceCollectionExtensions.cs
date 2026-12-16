@@ -23,7 +23,7 @@ public static class ServiceCollectionExtensions
         /// <remarks>
         /// <paramref name="configureClient"/> hands over the <see cref="IHttpClientBuilder"/>. Every call of this client is safe to
         /// retry, but a resilience handler has to let one try last as long as <see cref="ImageryOptions.Timeout"/>: the standard one
-        /// ends a try after 10 seconds, and the server holds a question for up to <see cref="ImageryLimits.MostWait"/>.
+        /// ends a try after 10 seconds, and the server holds a question for up to <see cref="ImageryLimits.MaxWait"/>.
         /// </remarks>
         [SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = OverloadsJustification)]
         public IServiceCollection AddImagery(IConfiguration configuration, Action<IHttpClientBuilder>? configureClient = null)
@@ -68,7 +68,7 @@ public static class ServiceCollectionExtensions
 
     /// <remarks>
     /// The connections renew themselves, since a client kept by a singleton never gets a new handler from the factory and
-    /// would stay with the address the server had at the start. A host that is off ends the try, not the whole patience.
+    /// would stay with the address the server had at the start. A host that is off ends the try, not the whole retrying.
     /// </remarks>
     private static SocketsHttpHandler Transport() => new()
     {
@@ -86,13 +86,13 @@ public static class ServiceCollectionExtensions
                 settings => settings.ApiKey is { Length: > 0 } key && key.All(char.IsAsciiLetterOrDigit),
                 $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.ApiKey)}' has to be the key the server gave this client: latin letters and digits.")
             .Validate(
-                settings => settings.Timeout > ImageryLimits.MostWait,
-                $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Timeout)}' has to be longer than {ImageryLimits.MostWait.TotalSeconds} seconds, the longest the server holds a question open.")
+                settings => settings.Timeout > ImageryLimits.MaxWait,
+                $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Timeout)}' has to be longer than {ImageryLimits.MaxWait.TotalSeconds} seconds, the longest the server holds a question open.")
             .Validate(
                 settings => settings.Timeout <= LongestTimeout,
                 $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Timeout)}' cannot be longer than {LongestTimeout}, the most an HttpClient takes.")
             .Validate(
-                settings => settings.Patience >= TimeSpan.Zero,
-                $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Patience)}' cannot be negative.")
+                settings => settings.RetryTimeout >= TimeSpan.Zero,
+                $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.RetryTimeout)}' cannot be negative.")
             .ValidateOnStart();
 }

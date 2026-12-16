@@ -14,14 +14,14 @@ public sealed class ImageryOptions
     public string ApiKey { get; set; } = "";
 
     /// <summary>Timeout of one HTTP call.</summary>
-    /// <remarks>Has to leave room above <see cref="ImageryLimits.MostWait"/>, the longest the server holds a question open.</remarks>
+    /// <remarks>Has to leave room above <see cref="ImageryLimits.MaxWait"/>, the longest the server holds a question open.</remarks>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(100);
 
     /// <summary>How long drawing, cutting out, enlarging, embedding, installing and reading a file keep asking a server that stopped answering, from its first silence, before they give up.</summary>
     /// <remarks>
     /// The work survives a restart of the server and a lost connection, so waiting one out loses nothing. It covers the first
-    /// call too: a server that is off is reported only once the patience is over. Zero gives up at the first silence, as every
+    /// call too: a server that is off is reported only once that time is over. Zero gives up at the first silence, as every
     /// other call does.
     /// </remarks>
-    public TimeSpan Patience { get; set; } = TimeSpan.FromMinutes(1);
+    public TimeSpan RetryTimeout { get; set; } = TimeSpan.FromMinutes(1);
 }

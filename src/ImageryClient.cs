@@ -12,7 +12,7 @@ namespace Snail.Toolkit.Imagery;
 /// <summary><see cref="IImageryClient"/> over one <see cref="HttpClient"/> configured by AddImagery.</summary>
 public sealed class ImageryClient : IImageryClient
 {
-    private readonly ServerCalls _server;
+    private readonly HttpTransport _transport;
 
     /// <summary>A client over <paramref name="http"/>, whose address, key and timeout are already set.</summary>
     /// <param name="http">What carries the calls.</param>
@@ -24,14 +24,14 @@ public sealed class ImageryClient : IImageryClient
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(options);
 
-        Patience patience = new(options.Value.Patience, time ?? TimeProvider.System, logger ?? NullLogger<ImageryClient>.Instance);
+        RetryPolicy retries = new(options.Value.RetryTimeout, time ?? TimeProvider.System, logger ?? NullLogger<ImageryClient>.Instance);
 
-        _server = new ServerCalls(http, patience);
-        Drawings = new RemoteDrawings(_server);
-        Cutouts = new RemoteCutouts(_server);
-        Enlargements = new RemoteEnlargements(_server);
-        Embeddings = new RemoteEmbeddings(_server);
-        Models = new RemoteModels(_server);
+        _transport = new HttpTransport(http, retries);
+        Drawings = new RemoteDrawings(_transport);
+        Cutouts = new RemoteCutouts(_transport);
+        Enlargements = new RemoteEnlargements(_transport);
+        Embeddings = new RemoteEmbeddings(_transport);
+        Models = new RemoteModels(_transport);
     }
 
     /// <inheritdoc/>
@@ -51,5 +51,5 @@ public sealed class ImageryClient : IImageryClient
 
     /// <inheritdoc/>
     public Task<ImageryStatus> GetStatusAsync(CancellationToken cancellationToken = default) =>
-        _server.GetAsync("status", ImageryJson.Default.ImageryStatus, cancellationToken);
+        _transport.GetAsync("status", ImageryJson.Default.ImageryStatus, cancellationToken);
 }

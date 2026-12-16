@@ -9,9 +9,9 @@ public sealed class BusyTests
 {
     private static readonly IReadOnlyList<ReadOnlyMemory<byte>> Pictures = [new byte[] { 1, 2, 3 }];
 
-    /// <summary>A drawing from photos holds the memory for five minutes, five times the default patience.</summary>
+    /// <summary>A drawing from photos holds the memory for five minutes, five times the default retry timeout.</summary>
     [Fact]
-    public async Task Embed_WhileTheServerIsBusyLongerThanThePatience_WaitsForIt()
+    public async Task Embed_WhileTheServerIsBusyLongerThanTheRetryTimeout_WaitsForIt()
     {
         MovedTime time = new();
         ScriptedServer server = new([.. Enumerable.Repeat(IsBusy(time), 7), IsDone()]);
@@ -24,7 +24,7 @@ public sealed class BusyTests
 
     /// <summary>Busy is an answer: two silences with one in between are not one long silence.</summary>
     [Fact]
-    public async Task Embed_WithABusyServerBetweenTwoSilences_HasItsWholePatienceForEach()
+    public async Task Embed_WithABusyServerBetweenTwoSilences_HasItsWholeRetryTimeoutForEach()
     {
         MovedTime time = new();
         Func<HttpResponseMessage>[] silence = [.. Enumerable.Repeat(ScriptedServer.IsGone(), 20)];
@@ -35,9 +35,9 @@ public sealed class BusyTests
         Assert.Equal(2, report.Embeddings.Count);
     }
 
-    /// <summary>Patience of zero is for a silent server; a busy one is waited for all the same.</summary>
+    /// <summary>A retry timeout of zero is for a silent server; a busy one is waited for all the same.</summary>
     [Fact]
-    public async Task Embed_WithoutPatience_StillWaitsForABusyServer()
+    public async Task Embed_WithNoRetryTimeout_StillWaitsForABusyServer()
     {
         MovedTime time = new();
         ScriptedServer server = new(IsBusy(time), IsDone());
@@ -80,7 +80,7 @@ public sealed class BusyTests
 
     private static Func<HttpResponseMessage> IsBusy(MovedTime time) => () =>
     {
-        time.Pass(ImageryLimits.MostWait);
+        time.Pass(ImageryLimits.MaxWait);
 
         return ScriptedServer.Answers(HttpStatusCode.ServiceUnavailable, Reports.OfRefusal(RefusalTypes.Busy))();
     };

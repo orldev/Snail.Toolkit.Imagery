@@ -16,10 +16,10 @@ internal sealed class ScriptedServer(params Func<HttpResponseMessage>[] answers)
 
     public static Func<HttpResponseMessage> IsGone() => () => throw new HttpRequestException("connection refused");
 
-    public ImageryClient Client(TimeSpan? patience = null, TimeProvider? time = null, ILogger<ImageryClient>? logger = null)
+    public ImageryClient Client(TimeSpan? retryTimeout = null, TimeProvider? time = null, ILogger<ImageryClient>? logger = null)
     {
         HttpClient http = new(this) { BaseAddress = new Uri("http://imagery.test/") };
-        ImageryOptions options = new() { Patience = patience ?? TimeSpan.FromMinutes(1) };
+        ImageryOptions options = new() { RetryTimeout = retryTimeout ?? TimeSpan.FromMinutes(1) };
 
         return new ImageryClient(http, Microsoft.Extensions.Options.Options.Create(options), time ?? new MovedTime(), logger);
     }

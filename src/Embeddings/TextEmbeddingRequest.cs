@@ -3,7 +3,7 @@ namespace Snail.Toolkit.Imagery.Embeddings;
 /// <summary>Words to turn into vectors that lie near those of the pictures they describe.</summary>
 public sealed record TextEmbeddingRequest
 {
-    /// <summary>1 to <see cref="EmbeddingLimits.MostTexts"/> texts in any language, each with at most <see cref="EmbeddingLimits.MostTextLength"/> characters.</summary>
+    /// <summary>1 to <see cref="EmbeddingLimits.MaxTexts"/> texts in any language, each with at most <see cref="EmbeddingLimits.MaxTextLength"/> characters.</summary>
     /// <remarks>
     /// What a picture shows, such as "a red dress on a white wall". Capital letters make no difference, and the usual model reads the
     /// first 63 pieces of a text, 30 to 50 words, and nothing after them.

@@ -8,7 +8,7 @@ public interface IDrawings
 {
     /// <summary>Draws from words and waits for the end, whether it ends with pictures or with <see cref="DrawingReport.Failure"/>.</summary>
     /// <remarks>
-    /// Waits out a server that stops answering for up to <see cref="ImageryOptions.Patience"/>. When
+    /// Waits out a server that stops answering for up to <see cref="ImageryOptions.RetryTimeout"/>. When
     /// <paramref name="cancellationToken"/> is cancelled, the drawing is removed from the server as well.
     /// </remarks>
     /// <param name="request">What to draw.</param>
@@ -24,7 +24,7 @@ public interface IDrawings
     /// What comes of it is a drawing like any other: <see cref="FindAsync"/>, <see cref="ReadPictureAsync"/> and
     /// <see cref="TryRemoveAsync"/> take its id. Outages and cancelling are met as in <see cref="DrawAsync"/>.
     /// </remarks>
-    /// <param name="photos">The bytes of 1 to <see cref="DrawingLimits.MostPhotos"/> PNG, JPEG or WebP files within <see cref="ImageryLimits"/>; the words may call them the first, the second and so on.</param>
+    /// <param name="photos">The bytes of 1 to <see cref="DrawingLimits.MaxPhotos"/> PNG, JPEG or WebP files within <see cref="ImageryLimits"/>; the words may call them the first, the second and so on.</param>
     /// <param name="request">What to make of them; its <see cref="DrawingRequest.Model"/> is one for <see cref="ModelPurpose.Editing"/>.</param>
     /// <param name="progress">Told each time the drawing is heard of, unfinished or not; nobody when null.</param>
     /// <param name="cancellationToken">Stops the waiting and the drawing.</param>
@@ -35,17 +35,17 @@ public interface IDrawings
 
     /// <summary>Where a drawing stands; null when the server does not know it.</summary>
     /// <param name="id">The drawing.</param>
-    /// <param name="wait">How long the server may hold the answer for the state of an unfinished drawing to change, at most <see cref="ImageryLimits.MostWait"/>; at once when zero.</param>
+    /// <param name="wait">How long the server may hold the answer for the state of an unfinished drawing to change, at most <see cref="ImageryLimits.MaxWait"/>; at once when zero.</param>
     /// <param name="cancellationToken">Stops the asking, not the drawing.</param>
     Task<DrawingReport?> FindAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default);
 
     /// <summary>The bytes of a picture; null when there is no such drawing or picture.</summary>
-    /// <remarks>Waits out a server that stops answering for up to <see cref="ImageryOptions.Patience"/>.</remarks>
+    /// <remarks>Waits out a server that stops answering for up to <see cref="ImageryOptions.RetryTimeout"/>.</remarks>
     /// <param name="id">The drawing.</param>
     /// <param name="number">The picture's number within it, from 1.</param>
-    /// <param name="form">The PNG as drawn, or a small JPEG.</param>
+    /// <param name="variant">The PNG as drawn, or a small JPEG.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
-    Task<byte[]?> ReadPictureAsync(Guid id, int number, PictureForm form = PictureForm.Original, CancellationToken cancellationToken = default);
+    Task<byte[]?> ReadPictureAsync(Guid id, int number, PictureVariant variant = PictureVariant.Original, CancellationToken cancellationToken = default);
 
     /// <summary>Removes a drawing: stops it when it is unfinished and deletes its pictures; false when the server does not know it.</summary>
     Task<bool> TryRemoveAsync(Guid id, CancellationToken cancellationToken = default);

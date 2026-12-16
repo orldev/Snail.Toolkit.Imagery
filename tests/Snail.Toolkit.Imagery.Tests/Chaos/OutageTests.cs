@@ -57,7 +57,7 @@ public sealed class OutageTests
 
     /// <summary>
     /// The network swallows a held question: no reset, only the timeout of the call, 100 seconds by default. That is past the
-    /// default patience of 60, so a patience counted from the question is over before the first retry.
+    /// default retry timeout of 60, so one counted from the question is over before the first retry.
     /// </summary>
     [Fact]
     public async Task Draw_WhenAQuestionTimesOutUnderTheDefaultSettings_AsksAgain()
@@ -73,7 +73,7 @@ public sealed class OutageTests
             },
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn")));
 
-        DrawingReport report = await server.Client(usual.Patience, time).Drawings.DrawAsync(Lemon);
+        DrawingReport report = await server.Client(usual.RetryTimeout, time).Drawings.DrawAsync(Lemon);
 
         Assert.Equal(DrawingState.Drawn, report.State);
     }
@@ -83,7 +83,7 @@ public sealed class OutageTests
     public async Task Draw_WhenARealCallTimesOut_AsksAgain()
     {
         using HttpClient http = new(new SwallowingServer()) { BaseAddress = new Uri("http://imagery.test/"), Timeout = TimeSpan.FromSeconds(1) };
-        ImageryClient client = new(http, Options.Create(new ImageryOptions { Patience = TimeSpan.FromSeconds(0.6) }));
+        ImageryClient client = new(http, Options.Create(new ImageryOptions { RetryTimeout = TimeSpan.FromSeconds(0.6) }));
 
         DrawingReport report = await client.Drawings.DrawAsync(Lemon);
 
@@ -92,7 +92,7 @@ public sealed class OutageTests
 
     /// <summary>The server dies 50 seconds into a held question and is back 30 seconds later: half of the minute promised.</summary>
     [Fact]
-    public async Task Draw_WhenTheServerDiesLateInAHeldQuestion_StillHasItsWholePatience()
+    public async Task Draw_WhenTheServerDiesLateInAHeldQuestion_StillHasItsWholeRetryTimeout()
     {
         MovedTime time = new();
         Func<HttpResponseMessage>[] gone = [.. Enumerable.Repeat(ScriptedServer.IsGone(), 15)];
@@ -101,7 +101,7 @@ public sealed class OutageTests
             ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("drawing")),
             () =>
             {
-                time.Pass(ImageryLimits.MostWait);
+                time.Pass(ImageryLimits.MaxWait);
                 throw new HttpRequestException("connection reset");
             },
             .. gone,
@@ -149,7 +149,7 @@ public sealed class OutageTests
         Assert.Equal("png"u8.ToArray(), await server.Client().Cutouts.ReadSilhouetteAsync(Guid.Empty, 1));
     }
 
-    /// <summary>Without a word a minute of patience looks like a long drawing; with a word per try it is thirty of them.</summary>
+    /// <summary>Without a word a minute of retries looks like a long drawing; with a word per try it is thirty of them.</summary>
     [Fact]
     public async Task Draw_ThroughASilence_IsLoggedAtItsStartAndItsEnd()
     {

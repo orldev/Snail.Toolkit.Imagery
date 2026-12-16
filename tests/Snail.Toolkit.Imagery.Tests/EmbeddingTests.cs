@@ -76,7 +76,7 @@ public sealed class EmbeddingTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(EmbeddingLimits.MostPictures + 1)]
+    [InlineData(EmbeddingLimits.MaxPictures + 1)]
     public async Task Embed_WithABatchOfAnotherSize_IsRefusedBeforeTheServer(int count)
     {
         ScriptedServer server = new();
@@ -92,7 +92,7 @@ public sealed class EmbeddingTests
     public async Task Embed_WithFilesTooLargeTogether_IsRefusedBeforeTheServer()
     {
         ScriptedServer server = new();
-        ReadOnlyMemory<byte> half = new byte[(EmbeddingLimits.MostBytes / 2) + 1];
+        ReadOnlyMemory<byte> half = new byte[(EmbeddingLimits.MaxBytes / 2) + 1];
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => server.Client().Embeddings.EmbedAsync([half, half]));
 

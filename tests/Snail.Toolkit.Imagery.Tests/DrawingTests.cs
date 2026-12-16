@@ -72,7 +72,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawing")));
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => server.Client().Drawings.FindAsync(Id, ImageryLimits.MostWait + TimeSpan.FromSeconds(1)));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => server.Client().Drawings.FindAsync(Id, ImageryLimits.MaxWait + TimeSpan.FromSeconds(1)));
 
         Assert.Empty(server.Requests);
     }
@@ -118,7 +118,7 @@ public sealed class DrawingTests
     }
 
     [Fact]
-    public async Task Draw_WhenTheServerStaysGone_GivesUpAfterThePatience()
+    public async Task Draw_WhenTheServerStaysGone_GivesUpAfterTheRetryTimeout()
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting")), ScriptedServer.IsGone());
 
@@ -157,14 +157,14 @@ public sealed class DrawingTests
     }
 
     [Theory]
-    [InlineData(PictureForm.Original, "pictures/2")]
-    [InlineData(PictureForm.Preview, "pictures/2/preview")]
-    public async Task ReadPicture_InAForm_ReadsItsBytes(PictureForm form, string path)
+    [InlineData(PictureVariant.Original, "pictures/2")]
+    [InlineData(PictureVariant.Preview, "pictures/2/preview")]
+    public async Task ReadPicture_InAVariant_ReadsItsBytes(PictureVariant variant, string path)
     {
         byte[] bytes = [1, 2, 3];
         ScriptedServer server = new(() => new HttpResponseMessage { Content = new ByteArrayContent(bytes) });
 
-        byte[]? read = await server.Client().Drawings.ReadPictureAsync(Id, 2, form);
+        byte[]? read = await server.Client().Drawings.ReadPictureAsync(Id, 2, variant);
 
         Assert.Equal(bytes, read);
         Assert.Equal($"/drawings/{Id:D}/{path}", server.Requests[0].Address);

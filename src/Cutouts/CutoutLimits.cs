@@ -5,5 +5,5 @@ namespace Snail.Toolkit.Imagery.Cutouts;
 public static class CutoutLimits
 {
     /// <summary>The most boxes of one cutout.</summary>
-    public const int MostBoxes = 16;
+    public const int MaxBoxes = 16;
 }

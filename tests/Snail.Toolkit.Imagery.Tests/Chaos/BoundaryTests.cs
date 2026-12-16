@@ -85,7 +85,7 @@ public sealed class BoundaryTests
     [Fact]
     public async Task Draw_TwoHundredAtOnce_KeepsThemApart()
     {
-        PatientServer server = new();
+        WaitedServer server = new();
         using HttpClient http = new(server) { BaseAddress = new Uri("http://imagery.test/") };
         ImageryClient client = new(http, Options.Create(new ImageryOptions()));
 
@@ -96,7 +96,7 @@ public sealed class BoundaryTests
     }
 
     /// <summary>Draws the seed it was sent, after one question it answers with "drawing".</summary>
-    private sealed class PatientServer : HttpMessageHandler
+    private sealed class WaitedServer : HttpMessageHandler
     {
         private readonly ConcurrentDictionary<Guid, int> _asked = [];
 

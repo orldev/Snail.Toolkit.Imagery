@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Snail.Toolkit.Imagery.Drawings;
 
 /// <summary><see cref="IDrawings"/> at /drawings of the server.</summary>
-internal sealed class RemoteDrawings(ServerCalls server) : IDrawings
+internal sealed class RemoteDrawings(HttpTransport transport) : IDrawings
 {
     /// <inheritdoc/>
     public async Task<DrawingReport> DrawAsync(DrawingRequest request, IProgress<DrawingReport>? progress = null, CancellationToken cancellationToken = default)
@@ -20,7 +20,7 @@ internal sealed class RemoteDrawings(ServerCalls server) : IDrawings
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return server.PutAsync(AddressOf(id), request, ImageryJson.Default.DrawingRequest, ImageryJson.Default.DrawingReport, cancellationToken);
+        return transport.PutAsync(AddressOf(id), request, ImageryJson.Default.DrawingRequest, ImageryJson.Default.DrawingReport, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -44,33 +44,33 @@ internal sealed class RemoteDrawings(ServerCalls server) : IDrawings
         ThrowIfNotPhotos(photos);
         ArgumentNullException.ThrowIfNull(request);
 
-        using MultipartFormDataContent body = RequestForm.Of(request, ImageryJson.Default.DrawingRequest, "photo", [.. photos]);
+        using MultipartFormDataContent body = MultipartRequest.Of(request, ImageryJson.Default.DrawingRequest, "photo", [.. photos]);
 
-        return await server.PutAsync(AddressOf(id), body, ImageryJson.Default.DrawingReport, cancellationToken).ConfigureAwait(false);
+        return await transport.PutAsync(AddressOf(id), body, ImageryJson.Default.DrawingReport, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
     public Task<DrawingReport?> FindAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default) =>
-        server.FindAsync(AddressOf(id), wait, ImageryJson.Default.DrawingReport, cancellationToken);
+        transport.FindAsync(AddressOf(id), wait, ImageryJson.Default.DrawingReport, cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<byte[]?> ReadPictureAsync(Guid id, int number, PictureForm form = PictureForm.Original, CancellationToken cancellationToken = default)
+    public async Task<byte[]?> ReadPictureAsync(Guid id, int number, PictureVariant variant = PictureVariant.Original, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(number, 1);
 
         string address = string.Create(CultureInfo.InvariantCulture, $"{AddressOf(id)}/pictures/{number}");
 
-        return await server.FindBytesAsync(form == PictureForm.Preview ? $"{address}/preview" : address, cancellationToken).ConfigureAwait(false);
+        return await transport.FindBytesAsync(variant == PictureVariant.Preview ? $"{address}/preview" : address, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
-    public Task<bool> TryRemoveAsync(Guid id, CancellationToken cancellationToken = default) => server.TryRemoveAsync(AddressOf(id), cancellationToken);
+    public Task<bool> TryRemoveAsync(Guid id, CancellationToken cancellationToken = default) => transport.TryRemoveAsync(AddressOf(id), cancellationToken);
 
     private Task<DrawingReport> FollowAsync(Guid id, Func<CancellationToken, Task<DrawingReport>> start, IProgress<DrawingReport>? progress, CancellationToken cancellationToken) =>
-        server.FollowAsync(
+        transport.FollowAsync(
             start,
             report => report.State is DrawingState.Waiting or DrawingState.Drawing,
-            token => FindAsync(id, ImageryLimits.MostWait, token),
+            token => FindAsync(id, ImageryLimits.MaxWait, token),
             AddressOf(id),
             progress,
             cancellationToken);
@@ -80,7 +80,7 @@ internal sealed class RemoteDrawings(ServerCalls server) : IDrawings
     {
         ArgumentNullException.ThrowIfNull(photos);
         ArgumentOutOfRangeException.ThrowIfZero(photos.Count, nameof(photos));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(photos.Count, DrawingLimits.MostPhotos, nameof(photos));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(photos.Count, DrawingLimits.MaxPhotos, nameof(photos));
     }
 
     private static string AddressOf(Guid id) => $"drawings/{id:D}";

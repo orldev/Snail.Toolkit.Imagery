@@ -10,9 +10,9 @@ public interface IEmbeddings
     /// <remarks>
     /// Batches do not stand in the line of drawings and leave nothing on the server to remove. A server busy with another
     /// batch, or with work that leaves no memory for this one, is asked again until it is free, however long that takes: limit
-    /// the wait with <paramref name="cancellationToken"/>. Waits out a server that stops answering for up to <see cref="ImageryOptions.Patience"/>.
+    /// the wait with <paramref name="cancellationToken"/>. Waits out a server that stops answering for up to <see cref="ImageryOptions.RetryTimeout"/>.
     /// </remarks>
-    /// <param name="pictures">The bytes of 1 to <see cref="EmbeddingLimits.MostPictures"/> PNG, JPEG or WebP files, together at most <see cref="EmbeddingLimits.MostBytes"/>; one that cannot be embedded has an <see cref="Embedding.Failure"/> and does not stop the others.</param>
+    /// <param name="pictures">The bytes of 1 to <see cref="EmbeddingLimits.MaxPictures"/> PNG, JPEG or WebP files, together at most <see cref="EmbeddingLimits.MaxBytes"/>; one that cannot be embedded has an <see cref="Embedding.Failure"/> and does not stop the others.</param>
     /// <param name="request">How to embed them, its <see cref="EmbeddingRequest.Model"/> one for <see cref="ModelPurpose.Embedding"/>; with the server's default when null.</param>
     /// <param name="cancellationToken">Stops the waiting and the embedding.</param>
     Task<EmbeddingReport> EmbedAsync(IReadOnlyList<ReadOnlyMemory<byte>> pictures, EmbeddingRequest? request = null, CancellationToken cancellationToken = default);

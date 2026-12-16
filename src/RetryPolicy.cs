@@ -5,11 +5,11 @@ namespace Snail.Toolkit.Imagery;
 /// <summary>Asks again a server that stopped answering, until it answers or has been silent for <paramref name="limit"/>, and a busy one until it is free.</summary>
 /// <remarks>
 /// The silence is counted from the first failure and not from the question: the server may hold a question for 50 seconds
-/// and a call may time out after 100, which is the default patience of 60 spent before the first retry.
+/// and a call may time out after 100, which is the default retry timeout of 60 spent before the first retry.
 /// A busy server is there and says so: its refusal ends a silence, and no limit but the caller's holds for it, as none does
 /// for work that stands in line.
 /// </remarks>
-internal sealed class Patience(TimeSpan limit, TimeProvider time, ILogger logger)
+internal sealed class RetryPolicy(TimeSpan limit, TimeProvider time, ILogger logger)
 {
     private static readonly TimeSpan PauseBetweenTries = TimeSpan.FromSeconds(2);
 

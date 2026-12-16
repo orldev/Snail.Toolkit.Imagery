@@ -66,7 +66,7 @@ public sealed class EditingTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(DrawingLimits.MostPhotos + 1)]
+    [InlineData(DrawingLimits.MaxPhotos + 1)]
     public async Task Edit_WithNoPhotosOrTooMany_IsRefusedBeforeItIsSent(int count)
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting")));

@@ -17,10 +17,10 @@ namespace Snail.Toolkit.Imagery;
     RespectRequiredConstructorParameters = true,
     Converters =
     [
-        typeof(WordConverter<DrawingState>),
-        typeof(WordConverter<CutoutState>),
-        typeof(WordConverter<EnlargementState>),
-        typeof(WordConverter<Urgency>),
+        typeof(StrictEnumConverter<DrawingState>),
+        typeof(StrictEnumConverter<CutoutState>),
+        typeof(StrictEnumConverter<EnlargementState>),
+        typeof(StrictEnumConverter<Urgency>),
         typeof(PurposeConverter)
     ])]
 [JsonSerializable(typeof(DrawingRequest))]

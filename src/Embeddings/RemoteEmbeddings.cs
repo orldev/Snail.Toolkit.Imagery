@@ -1,7 +1,7 @@
 namespace Snail.Toolkit.Imagery.Embeddings;
 
 /// <summary><see cref="IEmbeddings"/> at /embeddings of the server.</summary>
-internal sealed class RemoteEmbeddings(ServerCalls server) : IEmbeddings
+internal sealed class RemoteEmbeddings(HttpTransport transport) : IEmbeddings
 {
     private const string Address = "embeddings";
 
@@ -13,7 +13,7 @@ internal sealed class RemoteEmbeddings(ServerCalls server) : IEmbeddings
     {
         ThrowIfNotABatch(pictures);
 
-        return await server.PatientlyAsync(() => EmbedOnceAsync(pictures, request ?? new EmbeddingRequest(), cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await transport.RetryAsync(() => EmbedOnceAsync(pictures, request ?? new EmbeddingRequest(), cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -21,16 +21,16 @@ internal sealed class RemoteEmbeddings(ServerCalls server) : IEmbeddings
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return server.PatientlyAsync(
-            () => server.PostAsync(Address, request, ImageryJson.Default.TextEmbeddingRequest, ImageryJson.Default.EmbeddingReport, cancellationToken),
+        return transport.RetryAsync(
+            () => transport.PostAsync(Address, request, ImageryJson.Default.TextEmbeddingRequest, ImageryJson.Default.EmbeddingReport, cancellationToken),
             cancellationToken);
     }
 
     private async Task<EmbeddingReport> EmbedOnceAsync(IReadOnlyList<ReadOnlyMemory<byte>> pictures, EmbeddingRequest request, CancellationToken cancellationToken)
     {
-        using MultipartFormDataContent body = RequestForm.Of(request, ImageryJson.Default.EmbeddingRequest, "picture", [.. pictures]);
+        using MultipartFormDataContent body = MultipartRequest.Of(request, ImageryJson.Default.EmbeddingRequest, "picture", [.. pictures]);
 
-        return await server.PostAsync(Address, body, ImageryJson.Default.EmbeddingReport, cancellationToken).ConfigureAwait(false);
+        return await transport.PostAsync(Address, body, ImageryJson.Default.EmbeddingReport, cancellationToken).ConfigureAwait(false);
     }
 
     /// <remarks>Checked here and not left to the server: it may close the connection on a body that is too large, which reads as an outage and would be waited out.</remarks>
@@ -38,10 +38,10 @@ internal sealed class RemoteEmbeddings(ServerCalls server) : IEmbeddings
     {
         ArgumentNullException.ThrowIfNull(pictures);
         ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(pictures));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(pictures.Count, EmbeddingLimits.MostPictures, nameof(pictures));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pictures.Count, EmbeddingLimits.MaxPictures, nameof(pictures));
 
         long bytes = pictures.Sum(picture => (long)picture.Length);
 
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(bytes, EmbeddingLimits.MostBytes, nameof(pictures));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(bytes, EmbeddingLimits.MaxBytes, nameof(pictures));
     }
 }

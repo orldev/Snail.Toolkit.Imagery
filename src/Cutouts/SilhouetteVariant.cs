@@ -1,7 +1,7 @@
 namespace Snail.Toolkit.Imagery.Cutouts;
 
-/// <summary>In which form a silhouette is read.</summary>
-public enum SilhouetteForm
+/// <summary>Which variant of a silhouette is read.</summary>
+public enum SilhouetteVariant
 {
     /// <summary>A PNG of the picture with everything but the thing transparent, the colour of the background taken out of its edges.</summary>
     Cutout = 0,

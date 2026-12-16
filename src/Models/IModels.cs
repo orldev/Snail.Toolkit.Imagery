@@ -9,13 +9,13 @@ public interface IModels
 
     /// <summary>A model by its name; null when the server does not know it.</summary>
     /// <param name="name">The name.</param>
-    /// <param name="wait">How long the server may hold the answer for an installation to end, at most <see cref="ImageryLimits.MostWait"/>; at once when zero.</param>
+    /// <param name="wait">How long the server may hold the answer for an installation to end, at most <see cref="ImageryLimits.MaxWait"/>; at once when zero.</param>
     /// <param name="cancellationToken">Stops the asking, not the installation.</param>
     Task<ImageryModel?> FindAsync(string name, TimeSpan wait = default, CancellationToken cancellationToken = default);
 
     /// <summary>Downloads the weights of a model and waits for the end, whether it ends installed or with <see cref="ModelInstallation.Failure"/>.</summary>
     /// <remarks>
-    /// Gigabytes that take minutes. Waits out a server that stops answering for up to <see cref="ImageryOptions.Patience"/>.
+    /// Gigabytes that take minutes. Waits out a server that stops answering for up to <see cref="ImageryOptions.RetryTimeout"/>.
     /// Cancelling ends the waiting alone, since others may wait for the same model: <see cref="TryRemoveAsync"/> stops the download.
     /// </remarks>
     /// <param name="name">The model.</param>

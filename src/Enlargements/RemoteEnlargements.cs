@@ -1,7 +1,7 @@
 namespace Snail.Toolkit.Imagery.Enlargements;
 
 /// <summary><see cref="IEnlargements"/> at /enlargements of the server.</summary>
-internal sealed class RemoteEnlargements(ServerCalls server) : IEnlargements
+internal sealed class RemoteEnlargements(HttpTransport transport) : IEnlargements
 {
     /// <inheritdoc/>
     public async Task<EnlargementReport> EnlargeAsync(
@@ -12,10 +12,10 @@ internal sealed class RemoteEnlargements(ServerCalls server) : IEnlargements
     {
         Guid id = Guid.CreateVersion7();
 
-        return await server.FollowAsync(
+        return await transport.FollowAsync(
             token => StartAsync(id, picture, request ?? new EnlargementRequest(), token),
             report => report.State is EnlargementState.Waiting or EnlargementState.Enlarging,
-            token => FindAsync(id, ImageryLimits.MostWait, token),
+            token => FindAsync(id, ImageryLimits.MaxWait, token),
             AddressOf(id),
             progress,
             cancellationToken).ConfigureAwait(false);
@@ -26,25 +26,25 @@ internal sealed class RemoteEnlargements(ServerCalls server) : IEnlargements
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        using MultipartFormDataContent body = RequestForm.Of(request, ImageryJson.Default.EnlargementRequest, "picture", picture);
+        using MultipartFormDataContent body = MultipartRequest.Of(request, ImageryJson.Default.EnlargementRequest, "picture", picture);
 
-        return await server.PutAsync(AddressOf(id), body, ImageryJson.Default.EnlargementReport, cancellationToken).ConfigureAwait(false);
+        return await transport.PutAsync(AddressOf(id), body, ImageryJson.Default.EnlargementReport, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
     public Task<EnlargementReport?> FindAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default) =>
-        server.FindAsync(AddressOf(id), wait, ImageryJson.Default.EnlargementReport, cancellationToken);
+        transport.FindAsync(AddressOf(id), wait, ImageryJson.Default.EnlargementReport, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<byte[]?> ReadPictureAsync(Guid id, PictureForm form = PictureForm.Original, CancellationToken cancellationToken = default)
+    public Task<byte[]?> ReadPictureAsync(Guid id, PictureVariant variant = PictureVariant.Original, CancellationToken cancellationToken = default)
     {
         string address = $"{AddressOf(id)}/picture";
 
-        return server.FindBytesAsync(form == PictureForm.Preview ? $"{address}/preview" : address, cancellationToken);
+        return transport.FindBytesAsync(variant == PictureVariant.Preview ? $"{address}/preview" : address, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task<bool> TryRemoveAsync(Guid id, CancellationToken cancellationToken = default) => server.TryRemoveAsync(AddressOf(id), cancellationToken);
+    public Task<bool> TryRemoveAsync(Guid id, CancellationToken cancellationToken = default) => transport.TryRemoveAsync(AddressOf(id), cancellationToken);
 
     private static string AddressOf(Guid id) => $"enlargements/{id:D}";
 }

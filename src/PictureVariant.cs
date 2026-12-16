@@ -1,7 +1,7 @@
 namespace Snail.Toolkit.Imagery;
 
-/// <summary>In which form a picture is read.</summary>
-public enum PictureForm
+/// <summary>Which variant of a picture is read.</summary>
+public enum PictureVariant
 {
     /// <summary>The PNG as it was made.</summary>
     Original = 0,

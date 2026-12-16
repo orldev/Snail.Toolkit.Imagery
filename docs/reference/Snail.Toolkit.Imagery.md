@@ -47,10 +47,10 @@ What the server holds to whatever it is asked for, for a caller that checks befo
 
 | Member | Summary |
 | --- | --- |
-| `TimeSpan MostWait { get; }` | The longest the server holds a question open while what it asks after is unfinished. |
-| `const int LeastPictureSide` | The shortest side of a picture that is sent, in pixels. |
-| `const int MostPictureBytes` | The largest file of a picture that is sent, in bytes. |
-| `const int MostPicturePixels` | The most pixels of a picture that is sent. |
+| `TimeSpan MaxWait { get; }` | The longest the server holds a question open while what it asks after is unfinished. |
+| `const int MaxPictureBytes` | The largest file of a picture that is sent, in bytes. |
+| `const int MaxPicturePixels` | The most pixels of a picture that is sent. |
+| `const int MinPictureSide` | The shortest side of a picture that is sent, in pixels. |
 
 ### class ImageryOptions
 
@@ -59,7 +59,7 @@ Connection settings bound from the "Imagery" configuration section.
 | Member | Summary |
 | --- | --- |
 | `ImageryOptions()` |  |
-| `TimeSpan Patience { get; set; }` | How long drawing, cutting out, enlarging, embedding, installing and reading a file keep asking a server that stopped answering, from its first silence, before they give up. |
+| `TimeSpan RetryTimeout { get; set; }` | How long drawing, cutting out, enlarging, embedding, installing and reading a file keep asking a server that stopped answering, from its first silence, before they give up. |
 | `TimeSpan Timeout { get; set; }` | Timeout of one HTTP call. |
 | `const string SectionName` | Name of the configuration section the options are bound from. |
 | `string Address { get; set; }` | Address of the server, such as "http://mini:11540". |
@@ -90,14 +90,14 @@ The state of the server, as a client with a key sees it.
 | `string Version { get; init; }` | The server's version. |
 | `string? Engine { get; init; }` | The program that draws and its version; null when it is not installed. |
 
-### enum PictureForm
+### enum PictureVariant
 
-In which form a picture is read.
+Which variant of a picture is read.
 
 | Member | Summary |
 | --- | --- |
-| `const PictureForm Original` | The PNG as it was made. |
-| `const PictureForm Preview` | A small JPEG to look at. |
+| `const PictureVariant Original` | The PNG as it was made. |
+| `const PictureVariant Preview` | A small JPEG to look at. |
 
 ### static class RefusalTypes
 
@@ -138,7 +138,7 @@ What the server accepts in a `CutoutRequest`, for a caller that checks before it
 
 | Member | Summary |
 | --- | --- |
-| `const int MostBoxes` | The most boxes of one cutout. |
+| `const int MaxBoxes` | The most boxes of one cutout. |
 
 ### class CutoutReport
 
@@ -170,7 +170,7 @@ What to cut out of a picture.
 | Member | Summary |
 | --- | --- |
 | `CutoutRequest()` |  |
-| `IReadOnlyList<PictureBox> Boxes { get; set; }` | The boxes around the things to cut out, one silhouette each, at most `MostBoxes`; the subject of the picture when empty. |
+| `IReadOnlyList<PictureBox> Boxes { get; set; }` | The boxes around the things to cut out, one silhouette each, at most `MaxBoxes`; the subject of the picture when empty. |
 | `Urgency Urgency { get; set; }` | Whether somebody waits for it or it may take its time. |
 | `string? Model { get; init; }` | The name of the model that finds the silhouettes; the server's default for boxes or for the subject when null. |
 
@@ -195,7 +195,7 @@ The cutouts of the server: asks for what is in a picture without the rest, follo
 | `Task<CutoutReport> StartAsync(Guid id, ReadOnlyMemory<byte> picture, CutoutRequest request, CancellationToken cancellationToken = default)` | Asks for a cutout and answers at once; the same id with the same request and picture answers with the cutout already there. |
 | `Task<CutoutReport?> FindAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default)` | Where a cutout stands; null when the server does not know it. |
 | `Task<bool> TryRemoveAsync(Guid id, CancellationToken cancellationToken = default)` | Removes a cutout: stops it when it is unfinished and deletes its files; false when the server does not know it. |
-| `Task<byte[]?> ReadSilhouetteAsync(Guid id, int number, SilhouetteForm form = 0, CancellationToken cancellationToken = default)` | The bytes of a silhouette; null when there is no such cutout or silhouette. |
+| `Task<byte[]?> ReadSilhouetteAsync(Guid id, int number, SilhouetteVariant variant = 0, CancellationToken cancellationToken = default)` | The bytes of a silhouette; null when there is no such cutout or silhouette. |
 
 ### class PictureBox
 
@@ -220,15 +220,15 @@ Which part of the picture a thing takes.
 | `double? Sureness { get; init; }` | How sure the model is of the outline, from 0 to 1; null when the model does not say. |
 | `int Number { get; init; }` | The number of its box in the request, from 1; 1 for the subject of the picture. |
 
-### enum SilhouetteForm
+### enum SilhouetteVariant
 
-In which form a silhouette is read.
+Which variant of a silhouette is read.
 
 | Member | Summary |
 | --- | --- |
-| `const SilhouetteForm Cutout` | A PNG of the picture with everything but the thing transparent, the colour of the background taken out of its edges. |
-| `const SilhouetteForm Mask` | A grey PNG as large as the picture: white where the thing is, black elsewhere. |
-| `const SilhouetteForm Preview` | A small JPEG to look at, the cutout on a checkerboard. |
+| `const SilhouetteVariant Cutout` | A PNG of the picture with everything but the thing transparent, the colour of the background taken out of its edges. |
+| `const SilhouetteVariant Mask` | A grey PNG as large as the picture: white where the thing is, black elsewhere. |
+| `const SilhouetteVariant Preview` | A small JPEG to look at, the cutout on a checkerboard. |
 
 ## Snail.Toolkit.Imagery.Drawings
 
@@ -238,14 +238,14 @@ What the server accepts in a `DrawingRequest`, for a caller that checks before i
 
 | Member | Summary |
 | --- | --- |
-| `const int LeastSide` | The shortest side of a picture, in pixels. |
-| `const int MostPhotos` | The most photos one drawing begins with. |
-| `const int MostPromptLength` | The longest prompt, in characters. |
-| `const int MostSeeds` | The most pictures of one drawing. |
-| `const int MostSide` | The longest side of a picture, in pixels. |
-| `const int MostSteps` | The most steps of a model. |
+| `const int DefaultSide` | The side of a picture drawn from words alone when none is given, in pixels. |
+| `const int MaxPhotos` | The most photos one drawing begins with. |
+| `const int MaxPromptLength` | The longest prompt, in characters. |
+| `const int MaxSeeds` | The most pictures of one drawing. |
+| `const int MaxSide` | The longest side of a picture, in pixels. |
+| `const int MaxSteps` | The most steps of a model. |
+| `const int MinSide` | The shortest side of a picture, in pixels. |
 | `const int SideStep` | What both sides are a multiple of, in pixels. |
-| `const int UsualSide` | The side of a picture drawn from words alone when none is given, in pixels. |
 
 ### class DrawingReport
 
@@ -280,8 +280,8 @@ What to draw, and how: from words alone, or from photos and words about them.
 | `Urgency Urgency { get; set; }` | Whether somebody waits for the pictures or they may take their time. |
 | `int? Height { get; init; }` | Height in pixels, within the same limits as `Width` and chosen in the same way when null. |
 | `int? Steps { get; init; }` | Steps of the model; the model's own number when null. |
-| `int? Width { get; init; }` | Width in pixels: a multiple of `SideStep` from `LeastSide` to `MostSide`; the server's choice when null. |
-| `string Prompt { get; init; }` | The picture in words, at most `MostPromptLength` characters. |
+| `int? Width { get; init; }` | Width in pixels: a multiple of `SideStep` from `MinSide` to `MaxSide`; the server's choice when null. |
+| `string Prompt { get; init; }` | The picture in words, at most `MaxPromptLength` characters. |
 | `string? Model { get; init; }` | The name of the model that draws; the server's default when null. |
 
 ### enum DrawingState
@@ -320,7 +320,7 @@ The drawings of the server: asks for them in words or with photos, follows them 
 | `Task<DrawingReport> StartEditingAsync(Guid id, IReadOnlyList<ReadOnlyMemory<byte>> photos, DrawingRequest request, CancellationToken cancellationToken = default)` | Asks for a drawing from photos and answers at once; the same id with the same request and photos answers with the drawing already there. |
 | `Task<DrawingReport?> FindAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default)` | Where a drawing stands; null when the server does not know it. |
 | `Task<bool> TryRemoveAsync(Guid id, CancellationToken cancellationToken = default)` | Removes a drawing: stops it when it is unfinished and deletes its pictures; false when the server does not know it. |
-| `Task<byte[]?> ReadPictureAsync(Guid id, int number, PictureForm form = 0, CancellationToken cancellationToken = default)` | The bytes of a picture; null when there is no such drawing or picture. |
+| `Task<byte[]?> ReadPictureAsync(Guid id, int number, PictureVariant variant = 0, CancellationToken cancellationToken = default)` | The bytes of a picture; null when there is no such drawing or picture. |
 
 ## Snail.Toolkit.Imagery.Embeddings
 
@@ -341,10 +341,10 @@ What the server accepts in one batch of pictures or texts to embed, for a caller
 
 | Member | Summary |
 | --- | --- |
-| `const int MostBytes` | The most the files of one batch take together, in bytes. |
-| `const int MostPictures` | The most pictures of one batch. |
-| `const int MostTextLength` | The longest text, in characters. |
-| `const int MostTexts` | The most texts of one batch. |
+| `const int MaxBytes` | The most the files of one batch take together, in bytes. |
+| `const int MaxPictures` | The most pictures of one batch. |
+| `const int MaxTextLength` | The longest text, in characters. |
+| `const int MaxTexts` | The most texts of one batch. |
 
 ### class EmbeddingReport
 
@@ -383,7 +383,7 @@ Words to turn into vectors that lie near those of the pictures they describe.
 
 | Member | Summary |
 | --- | --- |
-| `IReadOnlyList<string> Texts { get; init; }` | 1 to `MostTexts` texts in any language, each with at most `MostTextLength` characters. |
+| `IReadOnlyList<string> Texts { get; init; }` | 1 to `MaxTexts` texts in any language, each with at most `MaxTextLength` characters. |
 | `TextEmbeddingRequest()` |  |
 | `string? Model { get; init; }` | The name of the model that embeds; the server's default when null. |
 
@@ -395,9 +395,9 @@ What the server accepts in an `EnlargementRequest`, for a caller that checks bef
 
 | Member | Summary |
 | --- | --- |
-| `const int LeastScale` | The fewest times larger a side becomes. |
-| `const int MostPixels` | The most pixels of the larger picture: 4096 by 4096, whatever its shape. |
-| `const int MostScale` | The most times larger a side becomes. |
+| `const int MaxPixels` | The most pixels of the larger picture: 4096 by 4096, whatever its shape. |
+| `const int MaxScale` | The most times larger a side becomes. |
+| `const int MinScale` | The fewest times larger a side becomes. |
 
 ### class EnlargementReport
 
@@ -429,7 +429,7 @@ How to enlarge a picture.
 | --- | --- |
 | `EnlargementRequest()` |  |
 | `Urgency Urgency { get; set; }` | Whether somebody waits for it or it may take its time. |
-| `int Scale { get; set; }` | How many times longer each side becomes, from `LeastScale` to `MostScale` and within `MostPixels`. |
+| `int Scale { get; set; }` | How many times longer each side becomes, from `MinScale` to `MaxScale` and within `MaxPixels`. |
 | `string? Model { get; init; }` | The name of the model that enlarges; the server's default when null. |
 
 ### enum EnlargementState
@@ -453,7 +453,7 @@ The enlargements of the server: asks for a larger picture, follows it and reads 
 | `Task<EnlargementReport> StartAsync(Guid id, ReadOnlyMemory<byte> picture, EnlargementRequest request, CancellationToken cancellationToken = default)` | Asks for an enlargement and answers at once; the same id with the same request and picture answers with the enlargement already there. |
 | `Task<EnlargementReport?> FindAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default)` | Where an enlargement stands; null when the server does not know it. |
 | `Task<bool> TryRemoveAsync(Guid id, CancellationToken cancellationToken = default)` | Removes an enlargement: stops it when it is unfinished and deletes its files; false when the server does not know it. |
-| `Task<byte[]?> ReadPictureAsync(Guid id, PictureForm form = 0, CancellationToken cancellationToken = default)` | The bytes of the larger picture; null when there is no such enlargement or it is not finished. |
+| `Task<byte[]?> ReadPictureAsync(Guid id, PictureVariant variant = 0, CancellationToken cancellationToken = default)` | The bytes of the larger picture; null when there is no such enlargement or it is not finished. |
 
 ## Snail.Toolkit.Imagery.Extensions
 

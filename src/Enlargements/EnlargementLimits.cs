@@ -5,12 +5,12 @@ namespace Snail.Toolkit.Imagery.Enlargements;
 public static class EnlargementLimits
 {
     /// <summary>The fewest times larger a side becomes.</summary>
-    public const int LeastScale = 2;
+    public const int MinScale = 2;
 
     /// <summary>The most times larger a side becomes.</summary>
-    public const int MostScale = 4;
+    public const int MaxScale = 4;
 
     /// <summary>The most pixels of the larger picture: 4096 by 4096, whatever its shape.</summary>
     /// <remarks>Time and memory grow with them: on an M5 Pro with 64 GB this many take 3.5 minutes and 18 GB.</remarks>
-    public const int MostPixels = 16_777_216;
+    public const int MaxPixels = 16_777_216;
 }

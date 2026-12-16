@@ -5,7 +5,7 @@ using System.Text.Json.Serialization.Metadata;
 namespace Snail.Toolkit.Imagery;
 
 /// <summary>The form work that begins with files is asked for in: the request as JSON, then the files.</summary>
-internal static class RequestForm
+internal static class MultipartRequest
 {
     /// <summary>The form; it disposes of its parts.</summary>
     /// <param name="request">What to do with the files.</param>

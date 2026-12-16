@@ -15,7 +15,7 @@ IConfiguration configuration = new ConfigurationBuilder()
     {
         ["Imagery:Address"] = "http://imagery.probe",
         ["Imagery:ApiKey"] = "secret",
-        ["Imagery:Patience"] = "00:00:05"
+        ["Imagery:RetryTimeout"] = "00:00:05"
     })
     .Build();
 

@@ -6,7 +6,7 @@ public interface ICutouts
 {
     /// <summary>Cuts the subject out of a picture, or the things inside boxes, and waits for the end, whether it ends with silhouettes or with <see cref="CutoutReport.Failure"/>.</summary>
     /// <remarks>
-    /// Waits out a server that stops answering for up to <see cref="ImageryOptions.Patience"/>. When
+    /// Waits out a server that stops answering for up to <see cref="ImageryOptions.RetryTimeout"/>. When
     /// <paramref name="cancellationToken"/> is cancelled, the cutout is removed from the server as well.
     /// </remarks>
     /// <param name="picture">The bytes of a PNG, JPEG or WebP file within <see cref="ImageryLimits"/>.</param>
@@ -20,17 +20,17 @@ public interface ICutouts
 
     /// <summary>Where a cutout stands; null when the server does not know it.</summary>
     /// <param name="id">The cutout.</param>
-    /// <param name="wait">How long the server may hold the answer for the state of an unfinished cutout to change, at most <see cref="ImageryLimits.MostWait"/>; at once when zero.</param>
+    /// <param name="wait">How long the server may hold the answer for the state of an unfinished cutout to change, at most <see cref="ImageryLimits.MaxWait"/>; at once when zero.</param>
     /// <param name="cancellationToken">Stops the asking, not the cutting.</param>
     Task<CutoutReport?> FindAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default);
 
     /// <summary>The bytes of a silhouette; null when there is no such cutout or silhouette.</summary>
-    /// <remarks>Waits out a server that stops answering for up to <see cref="ImageryOptions.Patience"/>.</remarks>
+    /// <remarks>Waits out a server that stops answering for up to <see cref="ImageryOptions.RetryTimeout"/>.</remarks>
     /// <param name="id">The cutout.</param>
     /// <param name="number">The silhouette's number within it, from 1.</param>
-    /// <param name="form">The thing on transparency, its mask, or a small JPEG.</param>
+    /// <param name="variant">The thing on transparency, its mask, or a small JPEG.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
-    Task<byte[]?> ReadSilhouetteAsync(Guid id, int number, SilhouetteForm form = SilhouetteForm.Cutout, CancellationToken cancellationToken = default);
+    Task<byte[]?> ReadSilhouetteAsync(Guid id, int number, SilhouetteVariant variant = SilhouetteVariant.Cutout, CancellationToken cancellationToken = default);
 
     /// <summary>Removes a cutout: stops it when it is unfinished and deletes its files; false when the server does not know it.</summary>
     Task<bool> TryRemoveAsync(Guid id, CancellationToken cancellationToken = default);

@@ -10,7 +10,7 @@ namespace Snail.Toolkit.Imagery;
 /// The transport is <see cref="TypedHttpClientBase"/>, shared with the other toolkit clients; its
 /// <see cref="HttpBuilderException"/> is translated here and never surfaces.
 /// </remarks>
-internal sealed class ServerCalls(HttpClient http, Patience patience) : TypedHttpClientBase(http)
+internal sealed class HttpTransport(HttpClient http, RetryPolicy retries) : TypedHttpClientBase(http)
 {
     /// <remarks>Down to a tick and never with an exponent: the server reads digits with a point and refuses "1E-05".</remarks>
     private const string SecondsFormat = "0.#######";
@@ -18,7 +18,7 @@ internal sealed class ServerCalls(HttpClient http, Patience patience) : TypedHtt
     private static readonly TimeSpan RemovalTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>The answer to <paramref name="ask"/>, which is asked again while the server is silent or busy.</summary>
-    public Task<T> PatientlyAsync<T>(Func<Task<T>> ask, CancellationToken cancellationToken) => patience.AskAsync(ask, cancellationToken);
+    public Task<T> RetryAsync<T>(Func<Task<T>> ask, CancellationToken cancellationToken) => retries.AskAsync(ask, cancellationToken);
 
     /// <summary>What is at <paramref name="address"/>.</summary>
     public Task<T> GetAsync<T>(string address, JsonTypeInfo<T> shape, CancellationToken cancellationToken)
@@ -30,7 +30,7 @@ internal sealed class ServerCalls(HttpClient http, Patience patience) : TypedHtt
         where T : class
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(wait, TimeSpan.Zero);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(wait, ImageryLimits.MostWait);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(wait, ImageryLimits.MaxWait);
 
         string? seconds = wait == TimeSpan.Zero ? null : wait.TotalSeconds.ToString(SecondsFormat, CultureInfo.InvariantCulture);
 
@@ -47,7 +47,7 @@ internal sealed class ServerCalls(HttpClient http, Patience patience) : TypedHtt
     /// <summary>The bytes of the file at <paramref name="address"/>, a silent server waited out; null when there is none.</summary>
     /// <remarks>The work is done and only its file is missing: given up here, the caller would have it done a second time.</remarks>
     public Task<byte[]?> FindBytesAsync(string address, CancellationToken cancellationToken) =>
-        patience.AskAsync(() => FindBytesOnceAsync(address, cancellationToken), cancellationToken);
+        retries.AskAsync(() => FindBytesOnceAsync(address, cancellationToken), cancellationToken);
 
     /// <summary>Asks for what <paramref name="address"/> names, with nothing more to say about it.</summary>
     public Task<T> PutAsync<T>(string address, JsonTypeInfo<T> shape, CancellationToken cancellationToken)
@@ -100,12 +100,12 @@ internal sealed class ServerCalls(HttpClient http, Patience patience) : TypedHtt
     {
         try
         {
-            T report = await patience.AskAsync(() => start(cancellationToken), cancellationToken).ConfigureAwait(false);
+            T report = await retries.AskAsync(() => start(cancellationToken), cancellationToken).ConfigureAwait(false);
             progress?.Report(report);
 
             while (isUnfinished(report))
             {
-                report = await patience.AskAsync(() => find(cancellationToken), cancellationToken).ConfigureAwait(false)
+                report = await retries.AskAsync(() => find(cancellationToken), cancellationToken).ConfigureAwait(false)
                     ?? throw Refusals.Gone($"{address} was removed before it was finished.");
                 progress?.Report(report);
             }

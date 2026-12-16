@@ -84,13 +84,13 @@ public sealed class EnlargementTests
     }
 
     [Theory]
-    [InlineData(PictureForm.Original, "picture")]
-    [InlineData(PictureForm.Preview, "picture/preview")]
-    public async Task ReadEnlargement_InAForm_ReadsItsBytes(PictureForm form, string path)
+    [InlineData(PictureVariant.Original, "picture")]
+    [InlineData(PictureVariant.Preview, "picture/preview")]
+    public async Task ReadEnlargement_InAVariant_ReadsItsBytes(PictureVariant variant, string path)
     {
         ScriptedServer server = new(() => new HttpResponseMessage { Content = new ByteArrayContent(Picture) });
 
-        byte[]? read = await server.Client().Enlargements.ReadPictureAsync(Id, form);
+        byte[]? read = await server.Client().Enlargements.ReadPictureAsync(Id, variant);
 
         Assert.Equal(Picture, read);
         Assert.Equal($"/enlargements/{Id:D}/{path}", server.Requests[0].Address);
