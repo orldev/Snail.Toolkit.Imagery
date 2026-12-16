@@ -1,0 +1,36 @@
+namespace Snail.Toolkit.Imagery.Models;
+
+/// <summary>A model the server can draw with.</summary>
+public sealed record ImageryModel
+{
+    /// <summary>The name a request gives it.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>The name people know it by.</summary>
+    public required string Title { get; init; }
+
+    /// <summary>The license of its weights, as an SPDX identifier.</summary>
+    public required string License { get; init; }
+
+    /// <summary>Whether its weights are on the server.</summary>
+    public required bool IsInstalled { get; init; }
+
+    /// <summary>Whether it draws when a request names no model.</summary>
+    public required bool IsDefault { get; init; }
+
+    /// <summary>Steps it takes when a request names none.</summary>
+    public required int UsualSteps { get; init; }
+
+    /// <summary>What its weights take on the server's disk; null when it is not installed.</summary>
+    public long? Bytes { get; init; }
+
+    /// <summary>The revision of its weights; null when it is not installed.</summary>
+    public string? Revision { get; init; }
+
+    /// <summary>When it last drew through this server; null when it never did.</summary>
+    /// <remarks>Programs that run the same weights past the server are not counted.</remarks>
+    public DateTimeOffset? LastUsedAt { get; init; }
+
+    /// <summary>The clients it ever drew for, by name.</summary>
+    public IReadOnlyList<string> UsedBy { get; set; } = [];
+}

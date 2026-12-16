@@ -1,0 +1,75 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Net.Http.Headers;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Snail.Toolkit.Imagery.Drawings;
+
+namespace Snail.Toolkit.Imagery.Extensions;
+
+/// <summary>Registers the Imagery client over IHttpClientFactory.</summary>
+public static class ServiceCollectionExtensions
+{
+    private const string OverloadsJustification = "Settings bound from configuration or written in code are the two sources every Microsoft.Extensions registration offers; the required first argument tells them apart.";
+
+    extension(IServiceCollection services)
+    {
+        /// <summary>Binds <see cref="ImageryOptions"/> from the "Imagery" section and registers <see cref="IImageryClient"/> as a typed HTTP client.</summary>
+        /// <remarks><paramref name="configureClient"/> hands over the <see cref="IHttpClientBuilder"/>; every call of this client is safe to retry.</remarks>
+        [SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = OverloadsJustification)]
+        public IServiceCollection AddImagery(IConfiguration configuration, Action<IHttpClientBuilder>? configureClient = null)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+            ArgumentNullException.ThrowIfNull(configuration);
+
+            Validated(services.AddOptions<ImageryOptions>().Bind(configuration.GetSection(ImageryOptions.SectionName)));
+
+            return services.AddImageryClient(configureClient);
+        }
+
+        /// <summary>Configures <see cref="ImageryOptions"/> in code and registers <see cref="IImageryClient"/> as a typed HTTP client.</summary>
+        [SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = OverloadsJustification)]
+        public IServiceCollection AddImagery(Action<ImageryOptions> configure, Action<IHttpClientBuilder>? configureClient = null)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+            ArgumentNullException.ThrowIfNull(configure);
+
+            Validated(services.AddOptions<ImageryOptions>().Configure(configure));
+
+            return services.AddImageryClient(configureClient);
+        }
+
+        private IServiceCollection AddImageryClient(Action<IHttpClientBuilder>? configureClient)
+        {
+            IHttpClientBuilder builder = services.AddHttpClient<IImageryClient, ImageryClient>((provider, client) =>
+            {
+                ImageryOptions options = provider.GetRequiredService<IOptions<ImageryOptions>>().Value;
+
+                client.BaseAddress = new Uri(options.Address.TrimEnd('/') + "/");
+                client.Timeout = options.Timeout;
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
+            });
+
+            configureClient?.Invoke(builder);
+
+            return services;
+        }
+    }
+
+    private static void Validated(OptionsBuilder<ImageryOptions> builder) =>
+        builder
+            .Validate(
+                settings => Uri.TryCreate(settings.Address, UriKind.Absolute, out Uri? address)
+                            && (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps),
+                $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Address)}' has to be an absolute http or https address.")
+            .Validate(
+                settings => settings.ApiKey.Length > 0 && settings.ApiKey.All(char.IsAsciiLetterOrDigit),
+                $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.ApiKey)}' has to be the key the server gave this client: latin letters and digits.")
+            .Validate(
+                settings => settings.Timeout > DrawingLimits.MostWait,
+                $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Timeout)}' has to be longer than {DrawingLimits.MostWait.TotalSeconds} seconds, the longest the server holds a question open.")
+            .Validate(
+                settings => settings.Patience >= TimeSpan.Zero,
+                $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Patience)}' cannot be negative.")
+            .ValidateOnStart();
+}

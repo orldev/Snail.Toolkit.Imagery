@@ -1,0 +1,19 @@
+<Project Sdk="Snail.Sdk.Library">
+
+  <PropertyGroup>
+    <Description>Typed client of Snail Imagery, the picture server: asks for a drawing, waits for it and reads its pictures.</Description>
+    <PackageTags>snail;imagery;image-generation;flux;client</PackageTags>
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Snail.Toolkit.HttpBuilder.Extensions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+
+</Project>
