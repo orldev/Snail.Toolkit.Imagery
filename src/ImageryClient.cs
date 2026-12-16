@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Options;
 using Snail.Toolkit.HttpBuilder.Extensions;
+using Snail.Toolkit.Imagery.Cutouts;
 using Snail.Toolkit.Imagery.Drawings;
 using Snail.Toolkit.Imagery.Models;
 
@@ -33,25 +35,13 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
 
         Guid id = Guid.CreateVersion7();
 
-        try
-        {
-            DrawingReport report = await StartDrawingAsync(id, request, cancellationToken).ConfigureAwait(false);
-            progress?.Report(report);
-
-            while (report.State is DrawingState.Waiting or DrawingState.Drawing)
-            {
-                report = await FindPatientlyAsync(id, cancellationToken).ConfigureAwait(false);
-                progress?.Report(report);
-            }
-
-            return report;
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            await RemoveQuietlyAsync(id).ConfigureAwait(false);
-
-            throw;
-        }
+        return await FollowAsync(
+            token => StartDrawingAsync(id, request, token),
+            report => report.State is DrawingState.Waiting or DrawingState.Drawing,
+            token => FindDrawingAsync(id, DrawingLimits.MostWait, token),
+            AddressOfDrawing(id),
+            progress,
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -59,7 +49,7 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return ReadAsync(Put(AddressOf(id)).AsJson(request, ImageryJson.Default.DrawingRequest), ImageryJson.Default.DrawingReport, cancellationToken);
+        return ReadAsync(Put(AddressOfDrawing(id)).AsJson(request, ImageryJson.Default.DrawingRequest), ImageryJson.Default.DrawingReport, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -67,7 +57,7 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
     {
         ThrowIfTooLong(wait);
 
-        return await FindAsync(AddressOf(id), wait, ImageryJson.Default.DrawingReport, cancellationToken).ConfigureAwait(false);
+        return await FindAsync(AddressOfDrawing(id), wait, ImageryJson.Default.DrawingReport, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -75,23 +65,77 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(number, 1);
 
-        string address = string.Create(CultureInfo.InvariantCulture, $"{AddressOf(id)}/pictures/{number}");
+        string address = string.Create(CultureInfo.InvariantCulture, $"{AddressOfDrawing(id)}/pictures/{number}");
 
-        try
-        {
-            using HttpResponseMessage response = await SendAsync(Get(form == PictureForm.Preview ? $"{address}/preview" : address), cancellationToken).ConfigureAwait(false);
-
-            return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (ImageryException refused) when (IsAbsent(refused))
-        {
-            return null;
-        }
+        return await FindBytesAsync(form == PictureForm.Preview ? $"{address}/preview" : address, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
     public Task<bool> TryRemoveDrawingAsync(Guid id, CancellationToken cancellationToken = default) =>
-        TryRemoveAsync(Delete(AddressOf(id)), cancellationToken);
+        TryRemoveAsync(Delete(AddressOfDrawing(id)), cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<CutoutReport> CutOutAsync(
+        ReadOnlyMemory<byte> picture,
+        CutoutRequest? request = null,
+        IProgress<CutoutReport>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        Guid id = Guid.CreateVersion7();
+
+        return await FollowAsync(
+            token => StartCutoutAsync(id, picture, request ?? new CutoutRequest(), token),
+            report => report.State is CutoutState.Waiting or CutoutState.Cutting,
+            token => FindCutoutAsync(id, DrawingLimits.MostWait, token),
+            AddressOfCutout(id),
+            progress,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task<CutoutReport> StartCutoutAsync(Guid id, ReadOnlyMemory<byte> picture, CutoutRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        using ByteArrayContent words = new(JsonSerializer.SerializeToUtf8Bytes(request, ImageryJson.Default.CutoutRequest));
+        using ReadOnlyMemoryContent file = new(picture);
+        using MultipartFormDataContent body = [];
+
+        words.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        body.Add(words, "request");
+        body.Add(file, "picture", "picture");
+
+        return await ReadAsync(Put(AddressOfCutout(id)).Content(body), ImageryJson.Default.CutoutReport, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task<CutoutReport?> FindCutoutAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default)
+    {
+        ThrowIfTooLong(wait);
+
+        return await FindAsync(AddressOfCutout(id), wait, ImageryJson.Default.CutoutReport, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task<byte[]?> ReadSilhouetteAsync(Guid id, int number, SilhouetteForm form = SilhouetteForm.Cutout, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(number, 1);
+
+        string address = string.Create(CultureInfo.InvariantCulture, $"{AddressOfCutout(id)}/silhouettes/{number}");
+        string ending = form switch
+        {
+            SilhouetteForm.Mask => "/mask",
+            SilhouetteForm.Preview => "/preview",
+            _ => ""
+        };
+
+        return await FindBytesAsync(address + ending, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public Task<bool> TryRemoveCutoutAsync(Guid id, CancellationToken cancellationToken = default) =>
+        TryRemoveAsync(Delete(AddressOfCutout(id)), cancellationToken);
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<ImageryModel>> GetModelsAsync(CancellationToken cancellationToken = default) =>
@@ -141,10 +185,38 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
     public Task<ImageryStatus> GetStatusAsync(CancellationToken cancellationToken = default) =>
         ReadAsync(Get("status"), ImageryJson.Default.ImageryStatus, cancellationToken);
 
-    /// <remarks>A removed drawing is a refusal rather than null: somebody else removed what this call waits for.</remarks>
-    private async Task<DrawingReport> FindPatientlyAsync(Guid id, CancellationToken cancellationToken) =>
-        await AskPatientlyAsync(() => FindDrawingAsync(id, DrawingLimits.MostWait, cancellationToken), cancellationToken).ConfigureAwait(false)
-        ?? throw Gone($"The drawing {id} was removed before it was finished.");
+    /// <summary>Starts a drawing or a cutout and asks after it until it is finished; cancelled, removes it from the server.</summary>
+    /// <remarks>One removed meanwhile is a refusal rather than null: somebody else removed what this call waits for.</remarks>
+    private async Task<T> FollowAsync<T>(
+        Func<CancellationToken, Task<T>> start,
+        Func<T, bool> isUnfinished,
+        Func<CancellationToken, Task<T?>> find,
+        string address,
+        IProgress<T>? progress,
+        CancellationToken cancellationToken)
+        where T : class
+    {
+        try
+        {
+            T report = await start(cancellationToken).ConfigureAwait(false);
+            progress?.Report(report);
+
+            while (isUnfinished(report))
+            {
+                report = await AskPatientlyAsync(() => find(cancellationToken), cancellationToken).ConfigureAwait(false)
+                    ?? throw Gone($"{address} was removed before it was finished.");
+                progress?.Report(report);
+            }
+
+            return report;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            await RemoveQuietlyAsync(address).ConfigureAwait(false);
+
+            throw;
+        }
+    }
 
     private async Task<ImageryModel> FindPatientlyAsync(string name, CancellationToken cancellationToken) =>
         await AskPatientlyAsync(() => FindModelAsync(name, PauseOfProgress, cancellationToken), cancellationToken).ConfigureAwait(false)
@@ -167,18 +239,32 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
         }
     }
 
-    /// <remarks>The caller has already given up: a server that does not answer now forgets the drawing by itself later.</remarks>
-    private async Task RemoveQuietlyAsync(Guid id)
+    /// <remarks>The caller has already given up: a server that does not answer now forgets the work by itself later.</remarks>
+    private async Task RemoveQuietlyAsync(string address)
     {
         using CancellationTokenSource limit = new(RemovalTimeout);
 
         try
         {
-            await TryRemoveDrawingAsync(id, limit.Token).ConfigureAwait(false);
+            await TryRemoveAsync(Delete(address), limit.Token).ConfigureAwait(false);
         }
         catch (Exception failure) when (failure is HttpRequestException or OperationCanceledException or ImageryException)
         {
             return;
+        }
+    }
+
+    private async Task<byte[]?> FindBytesAsync(string address, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using HttpResponseMessage response = await SendAsync(Get(address), cancellationToken).ConfigureAwait(false);
+
+            return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (ImageryException refused) when (IsAbsent(refused))
+        {
+            return null;
         }
     }
 
@@ -267,7 +353,7 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
         "Check that the address is the Imagery server's and that nothing stands in between.",
         RefusalTypes.Internal);
 
-    /// <remarks>A 404 of a proxy or of another program is not an answer about the drawing or the model, so the type decides, not the status.</remarks>
+    /// <remarks>A 404 of a proxy or of another program is not an answer about the work or the model, so the type decides, not the status.</remarks>
     private static bool IsAbsent(ImageryException refused) =>
         refused.StatusCode == HttpStatusCode.NotFound && string.Equals(refused.Refusal.Type, RefusalTypes.NotFound, StringComparison.Ordinal);
 
@@ -288,7 +374,9 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
         ArgumentOutOfRangeException.ThrowIfGreaterThan(wait, DrawingLimits.MostWait);
     }
 
-    private static string AddressOf(Guid id) => $"drawings/{id:D}";
+    private static string AddressOfDrawing(Guid id) => $"drawings/{id:D}";
+
+    private static string AddressOfCutout(Guid id) => $"cutouts/{id:D}";
 
     private static string AddressOf(string model) => $"models/{Uri.EscapeDataString(model)}";
 }

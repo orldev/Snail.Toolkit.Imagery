@@ -1,12 +1,12 @@
 using System.Text.Json.Serialization;
 
-namespace Snail.Toolkit.Imagery.Drawings;
+namespace Snail.Toolkit.Imagery;
 
-/// <summary>Who goes first when several drawings wait.</summary>
+/// <summary>Who goes first when several drawings and cutouts wait.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<Urgency>))]
 public enum Urgency
 {
-    /// <summary>Background work: drawn when nothing else waits.</summary>
+    /// <summary>Background work: done when nothing else waits.</summary>
     [JsonStringEnumMemberName("low")]
     Low = 0,
 
@@ -14,7 +14,7 @@ public enum Urgency
     [JsonStringEnumMemberName("normal")]
     Normal = 1,
 
-    /// <summary>A person is waiting: drawn before everything that is not urgent.</summary>
+    /// <summary>A person is waiting: done before everything that is not urgent.</summary>
     [JsonStringEnumMemberName("high")]
     High = 2
 }

@@ -1,4 +1,82 @@
 #nullable enable
+Snail.Toolkit.Imagery.Cutouts.CutoutLimits
+Snail.Toolkit.Imagery.Cutouts.CutoutReport
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.<Clone>$() -> Snail.Toolkit.Imagery.Cutouts.CutoutReport!
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Ahead.get -> int
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Ahead.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.AskedAt.get -> System.DateTimeOffset
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.AskedAt.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.CutoutReport() -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.EndedAt.get -> System.DateTimeOffset?
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.EndedAt.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Engine.get -> string?
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Engine.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Equals(Snail.Toolkit.Imagery.Cutouts.CutoutReport? other) -> bool
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Failure.get -> Snail.Toolkit.Imagery.ImageryRefusal?
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Failure.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Height.get -> int
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Height.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Id.get -> System.Guid
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Id.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.KeptUntil.get -> System.DateTimeOffset?
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.KeptUntil.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Model.get -> string!
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Model.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Revision.get -> string?
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Revision.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Silhouettes.get -> System.Collections.Generic.IReadOnlyList<Snail.Toolkit.Imagery.Cutouts.Silhouette!>!
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Silhouettes.set -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.StartedAt.get -> System.DateTimeOffset?
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.StartedAt.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.State.get -> Snail.Toolkit.Imagery.Cutouts.CutoutState
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.State.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Urgency.get -> Snail.Toolkit.Imagery.Urgency
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Urgency.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Width.get -> int
+Snail.Toolkit.Imagery.Cutouts.CutoutReport.Width.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutRequest
+Snail.Toolkit.Imagery.Cutouts.CutoutRequest.<Clone>$() -> Snail.Toolkit.Imagery.Cutouts.CutoutRequest!
+Snail.Toolkit.Imagery.Cutouts.CutoutRequest.Boxes.get -> System.Collections.Generic.IReadOnlyList<Snail.Toolkit.Imagery.Cutouts.PictureBox!>!
+Snail.Toolkit.Imagery.Cutouts.CutoutRequest.Boxes.set -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutRequest.CutoutRequest() -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutRequest.Equals(Snail.Toolkit.Imagery.Cutouts.CutoutRequest? other) -> bool
+Snail.Toolkit.Imagery.Cutouts.CutoutRequest.Model.get -> string?
+Snail.Toolkit.Imagery.Cutouts.CutoutRequest.Model.init -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutRequest.Urgency.get -> Snail.Toolkit.Imagery.Urgency
+Snail.Toolkit.Imagery.Cutouts.CutoutRequest.Urgency.set -> void
+Snail.Toolkit.Imagery.Cutouts.CutoutState
+Snail.Toolkit.Imagery.Cutouts.CutoutState.Cut = 2 -> Snail.Toolkit.Imagery.Cutouts.CutoutState
+Snail.Toolkit.Imagery.Cutouts.CutoutState.Cutting = 1 -> Snail.Toolkit.Imagery.Cutouts.CutoutState
+Snail.Toolkit.Imagery.Cutouts.CutoutState.Failed = 3 -> Snail.Toolkit.Imagery.Cutouts.CutoutState
+Snail.Toolkit.Imagery.Cutouts.CutoutState.Waiting = 0 -> Snail.Toolkit.Imagery.Cutouts.CutoutState
+Snail.Toolkit.Imagery.Cutouts.PictureBox
+Snail.Toolkit.Imagery.Cutouts.PictureBox.<Clone>$() -> Snail.Toolkit.Imagery.Cutouts.PictureBox!
+Snail.Toolkit.Imagery.Cutouts.PictureBox.Bottom.get -> double
+Snail.Toolkit.Imagery.Cutouts.PictureBox.Bottom.init -> void
+Snail.Toolkit.Imagery.Cutouts.PictureBox.Deconstruct(out double Left, out double Top, out double Right, out double Bottom) -> void
+Snail.Toolkit.Imagery.Cutouts.PictureBox.Equals(Snail.Toolkit.Imagery.Cutouts.PictureBox? other) -> bool
+Snail.Toolkit.Imagery.Cutouts.PictureBox.Left.get -> double
+Snail.Toolkit.Imagery.Cutouts.PictureBox.Left.init -> void
+Snail.Toolkit.Imagery.Cutouts.PictureBox.PictureBox(double Left, double Top, double Right, double Bottom) -> void
+Snail.Toolkit.Imagery.Cutouts.PictureBox.Right.get -> double
+Snail.Toolkit.Imagery.Cutouts.PictureBox.Right.init -> void
+Snail.Toolkit.Imagery.Cutouts.PictureBox.Top.get -> double
+Snail.Toolkit.Imagery.Cutouts.PictureBox.Top.init -> void
+Snail.Toolkit.Imagery.Cutouts.Silhouette
+Snail.Toolkit.Imagery.Cutouts.Silhouette.<Clone>$() -> Snail.Toolkit.Imagery.Cutouts.Silhouette!
+Snail.Toolkit.Imagery.Cutouts.Silhouette.Coverage.get -> double
+Snail.Toolkit.Imagery.Cutouts.Silhouette.Coverage.init -> void
+Snail.Toolkit.Imagery.Cutouts.Silhouette.Deconstruct(out int Number, out double Coverage, out double? Sureness) -> void
+Snail.Toolkit.Imagery.Cutouts.Silhouette.Equals(Snail.Toolkit.Imagery.Cutouts.Silhouette? other) -> bool
+Snail.Toolkit.Imagery.Cutouts.Silhouette.Number.get -> int
+Snail.Toolkit.Imagery.Cutouts.Silhouette.Number.init -> void
+Snail.Toolkit.Imagery.Cutouts.Silhouette.Silhouette(int Number, double Coverage, double? Sureness) -> void
+Snail.Toolkit.Imagery.Cutouts.Silhouette.Sureness.get -> double?
+Snail.Toolkit.Imagery.Cutouts.Silhouette.Sureness.init -> void
+Snail.Toolkit.Imagery.Cutouts.SilhouetteForm
+Snail.Toolkit.Imagery.Cutouts.SilhouetteForm.Cutout = 0 -> Snail.Toolkit.Imagery.Cutouts.SilhouetteForm
+Snail.Toolkit.Imagery.Cutouts.SilhouetteForm.Mask = 1 -> Snail.Toolkit.Imagery.Cutouts.SilhouetteForm
+Snail.Toolkit.Imagery.Cutouts.SilhouetteForm.Preview = 2 -> Snail.Toolkit.Imagery.Cutouts.SilhouetteForm
 Snail.Toolkit.Imagery.Drawings.DrawingLimits
 Snail.Toolkit.Imagery.Drawings.DrawingReport
 Snail.Toolkit.Imagery.Drawings.DrawingReport.<Clone>$() -> Snail.Toolkit.Imagery.Drawings.DrawingReport!
@@ -30,7 +108,7 @@ Snail.Toolkit.Imagery.Drawings.DrawingReport.State.get -> Snail.Toolkit.Imagery.
 Snail.Toolkit.Imagery.Drawings.DrawingReport.State.init -> void
 Snail.Toolkit.Imagery.Drawings.DrawingReport.Steps.get -> int
 Snail.Toolkit.Imagery.Drawings.DrawingReport.Steps.init -> void
-Snail.Toolkit.Imagery.Drawings.DrawingReport.Urgency.get -> Snail.Toolkit.Imagery.Drawings.Urgency
+Snail.Toolkit.Imagery.Drawings.DrawingReport.Urgency.get -> Snail.Toolkit.Imagery.Urgency
 Snail.Toolkit.Imagery.Drawings.DrawingReport.Urgency.init -> void
 Snail.Toolkit.Imagery.Drawings.DrawingRequest
 Snail.Toolkit.Imagery.Drawings.DrawingRequest.<Clone>$() -> Snail.Toolkit.Imagery.Drawings.DrawingRequest!
@@ -46,7 +124,7 @@ Snail.Toolkit.Imagery.Drawings.DrawingRequest.Seeds.get -> System.Collections.Ge
 Snail.Toolkit.Imagery.Drawings.DrawingRequest.Seeds.set -> void
 Snail.Toolkit.Imagery.Drawings.DrawingRequest.Steps.get -> int?
 Snail.Toolkit.Imagery.Drawings.DrawingRequest.Steps.init -> void
-Snail.Toolkit.Imagery.Drawings.DrawingRequest.Urgency.get -> Snail.Toolkit.Imagery.Drawings.Urgency
+Snail.Toolkit.Imagery.Drawings.DrawingRequest.Urgency.get -> Snail.Toolkit.Imagery.Urgency
 Snail.Toolkit.Imagery.Drawings.DrawingRequest.Urgency.set -> void
 Snail.Toolkit.Imagery.Drawings.DrawingRequest.Width.get -> int
 Snail.Toolkit.Imagery.Drawings.DrawingRequest.Width.set -> void
@@ -73,28 +151,31 @@ Snail.Toolkit.Imagery.Drawings.DrawnPicture.Width.init -> void
 Snail.Toolkit.Imagery.Drawings.PictureForm
 Snail.Toolkit.Imagery.Drawings.PictureForm.Original = 0 -> Snail.Toolkit.Imagery.Drawings.PictureForm
 Snail.Toolkit.Imagery.Drawings.PictureForm.Preview = 1 -> Snail.Toolkit.Imagery.Drawings.PictureForm
-Snail.Toolkit.Imagery.Drawings.Urgency
-Snail.Toolkit.Imagery.Drawings.Urgency.High = 2 -> Snail.Toolkit.Imagery.Drawings.Urgency
-Snail.Toolkit.Imagery.Drawings.Urgency.Low = 0 -> Snail.Toolkit.Imagery.Drawings.Urgency
-Snail.Toolkit.Imagery.Drawings.Urgency.Normal = 1 -> Snail.Toolkit.Imagery.Drawings.Urgency
 Snail.Toolkit.Imagery.Extensions.ServiceCollectionExtensions
 Snail.Toolkit.Imagery.Extensions.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)
 Snail.Toolkit.Imagery.Extensions.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddImagery(Microsoft.Extensions.Configuration.IConfiguration! configuration, System.Action<Microsoft.Extensions.DependencyInjection.IHttpClientBuilder!>? configureClient = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Snail.Toolkit.Imagery.Extensions.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddImagery(System.Action<Snail.Toolkit.Imagery.ImageryOptions!>! configure, System.Action<Microsoft.Extensions.DependencyInjection.IHttpClientBuilder!>? configureClient = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Snail.Toolkit.Imagery.IImageryClient
+Snail.Toolkit.Imagery.IImageryClient.CutOutAsync(System.ReadOnlyMemory<byte> picture, Snail.Toolkit.Imagery.Cutouts.CutoutRequest? request = null, System.IProgress<Snail.Toolkit.Imagery.Cutouts.CutoutReport!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Cutouts.CutoutReport!>!
 Snail.Toolkit.Imagery.IImageryClient.DrawAsync(Snail.Toolkit.Imagery.Drawings.DrawingRequest! request, System.IProgress<Snail.Toolkit.Imagery.Drawings.DrawingReport!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport!>!
+Snail.Toolkit.Imagery.IImageryClient.FindCutoutAsync(System.Guid id, System.TimeSpan wait = default(System.TimeSpan), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Cutouts.CutoutReport?>!
 Snail.Toolkit.Imagery.IImageryClient.FindDrawingAsync(System.Guid id, System.TimeSpan wait = default(System.TimeSpan), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport?>!
 Snail.Toolkit.Imagery.IImageryClient.FindModelAsync(string! name, System.TimeSpan wait = default(System.TimeSpan), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel?>!
 Snail.Toolkit.Imagery.IImageryClient.GetModelsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Snail.Toolkit.Imagery.Models.ImageryModel!>!>!
 Snail.Toolkit.Imagery.IImageryClient.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.ImageryStatus!>!
 Snail.Toolkit.Imagery.IImageryClient.InstallModelAsync(string! name, System.IProgress<Snail.Toolkit.Imagery.Models.ImageryModel!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel!>!
 Snail.Toolkit.Imagery.IImageryClient.ReadPictureAsync(System.Guid id, int number, Snail.Toolkit.Imagery.Drawings.PictureForm form = Snail.Toolkit.Imagery.Drawings.PictureForm.Original, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]?>!
+Snail.Toolkit.Imagery.IImageryClient.ReadSilhouetteAsync(System.Guid id, int number, Snail.Toolkit.Imagery.Cutouts.SilhouetteForm form = Snail.Toolkit.Imagery.Cutouts.SilhouetteForm.Cutout, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]?>!
+Snail.Toolkit.Imagery.IImageryClient.StartCutoutAsync(System.Guid id, System.ReadOnlyMemory<byte> picture, Snail.Toolkit.Imagery.Cutouts.CutoutRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Cutouts.CutoutReport!>!
 Snail.Toolkit.Imagery.IImageryClient.StartDrawingAsync(System.Guid id, Snail.Toolkit.Imagery.Drawings.DrawingRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport!>!
 Snail.Toolkit.Imagery.IImageryClient.StartInstallingModelAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel!>!
+Snail.Toolkit.Imagery.IImageryClient.TryRemoveCutoutAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Snail.Toolkit.Imagery.IImageryClient.TryRemoveDrawingAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Snail.Toolkit.Imagery.IImageryClient.TryRemoveModelAsync(string! name, bool evenIfUsed = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Snail.Toolkit.Imagery.ImageryClient
+Snail.Toolkit.Imagery.ImageryClient.CutOutAsync(System.ReadOnlyMemory<byte> picture, Snail.Toolkit.Imagery.Cutouts.CutoutRequest? request = null, System.IProgress<Snail.Toolkit.Imagery.Cutouts.CutoutReport!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Cutouts.CutoutReport!>!
 Snail.Toolkit.Imagery.ImageryClient.DrawAsync(Snail.Toolkit.Imagery.Drawings.DrawingRequest! request, System.IProgress<Snail.Toolkit.Imagery.Drawings.DrawingReport!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport!>!
+Snail.Toolkit.Imagery.ImageryClient.FindCutoutAsync(System.Guid id, System.TimeSpan wait = default(System.TimeSpan), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Cutouts.CutoutReport?>!
 Snail.Toolkit.Imagery.ImageryClient.FindDrawingAsync(System.Guid id, System.TimeSpan wait = default(System.TimeSpan), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport?>!
 Snail.Toolkit.Imagery.ImageryClient.FindModelAsync(string! name, System.TimeSpan wait = default(System.TimeSpan), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel?>!
 Snail.Toolkit.Imagery.ImageryClient.GetModelsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Snail.Toolkit.Imagery.Models.ImageryModel!>!>!
@@ -102,8 +183,11 @@ Snail.Toolkit.Imagery.ImageryClient.GetStatusAsync(System.Threading.Cancellation
 Snail.Toolkit.Imagery.ImageryClient.ImageryClient(System.Net.Http.HttpClient! http, Microsoft.Extensions.Options.IOptions<Snail.Toolkit.Imagery.ImageryOptions!>! options, System.TimeProvider? time = null) -> void
 Snail.Toolkit.Imagery.ImageryClient.InstallModelAsync(string! name, System.IProgress<Snail.Toolkit.Imagery.Models.ImageryModel!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel!>!
 Snail.Toolkit.Imagery.ImageryClient.ReadPictureAsync(System.Guid id, int number, Snail.Toolkit.Imagery.Drawings.PictureForm form = Snail.Toolkit.Imagery.Drawings.PictureForm.Original, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]?>!
+Snail.Toolkit.Imagery.ImageryClient.ReadSilhouetteAsync(System.Guid id, int number, Snail.Toolkit.Imagery.Cutouts.SilhouetteForm form = Snail.Toolkit.Imagery.Cutouts.SilhouetteForm.Cutout, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]?>!
+Snail.Toolkit.Imagery.ImageryClient.StartCutoutAsync(System.Guid id, System.ReadOnlyMemory<byte> picture, Snail.Toolkit.Imagery.Cutouts.CutoutRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Cutouts.CutoutReport!>!
 Snail.Toolkit.Imagery.ImageryClient.StartDrawingAsync(System.Guid id, Snail.Toolkit.Imagery.Drawings.DrawingRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport!>!
 Snail.Toolkit.Imagery.ImageryClient.StartInstallingModelAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel!>!
+Snail.Toolkit.Imagery.ImageryClient.TryRemoveCutoutAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Snail.Toolkit.Imagery.ImageryClient.TryRemoveDrawingAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Snail.Toolkit.Imagery.ImageryClient.TryRemoveModelAsync(string! name, bool evenIfUsed = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Snail.Toolkit.Imagery.ImageryException
@@ -141,8 +225,8 @@ Snail.Toolkit.Imagery.ImageryStatus.Equals(Snail.Toolkit.Imagery.ImageryStatus? 
 Snail.Toolkit.Imagery.ImageryStatus.FreeBytes.get -> long
 Snail.Toolkit.Imagery.ImageryStatus.FreeBytes.init -> void
 Snail.Toolkit.Imagery.ImageryStatus.ImageryStatus() -> void
-Snail.Toolkit.Imagery.ImageryStatus.IsDrawing.get -> bool
-Snail.Toolkit.Imagery.ImageryStatus.IsDrawing.init -> void
+Snail.Toolkit.Imagery.ImageryStatus.IsBusy.get -> bool
+Snail.Toolkit.Imagery.ImageryStatus.IsBusy.init -> void
 Snail.Toolkit.Imagery.ImageryStatus.Version.get -> string!
 Snail.Toolkit.Imagery.ImageryStatus.Version.init -> void
 Snail.Toolkit.Imagery.ImageryStatus.Waiting.get -> int
@@ -165,6 +249,8 @@ Snail.Toolkit.Imagery.Models.ImageryModel.License.get -> string!
 Snail.Toolkit.Imagery.Models.ImageryModel.License.init -> void
 Snail.Toolkit.Imagery.Models.ImageryModel.Name.get -> string!
 Snail.Toolkit.Imagery.Models.ImageryModel.Name.init -> void
+Snail.Toolkit.Imagery.Models.ImageryModel.Purpose.get -> Snail.Toolkit.Imagery.Models.ModelPurpose
+Snail.Toolkit.Imagery.Models.ImageryModel.Purpose.init -> void
 Snail.Toolkit.Imagery.Models.ImageryModel.Revision.get -> string!
 Snail.Toolkit.Imagery.Models.ImageryModel.Revision.init -> void
 Snail.Toolkit.Imagery.Models.ImageryModel.SharedWith.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -173,7 +259,7 @@ Snail.Toolkit.Imagery.Models.ImageryModel.Title.get -> string!
 Snail.Toolkit.Imagery.Models.ImageryModel.Title.init -> void
 Snail.Toolkit.Imagery.Models.ImageryModel.UsedBy.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Snail.Toolkit.Imagery.Models.ImageryModel.UsedBy.set -> void
-Snail.Toolkit.Imagery.Models.ImageryModel.UsualSteps.get -> int
+Snail.Toolkit.Imagery.Models.ImageryModel.UsualSteps.get -> int?
 Snail.Toolkit.Imagery.Models.ImageryModel.UsualSteps.init -> void
 Snail.Toolkit.Imagery.Models.ModelInstallation
 Snail.Toolkit.Imagery.Models.ModelInstallation.<Clone>$() -> Snail.Toolkit.Imagery.Models.ModelInstallation!
@@ -185,7 +271,19 @@ Snail.Toolkit.Imagery.Models.ModelInstallation.Equals(Snail.Toolkit.Imagery.Mode
 Snail.Toolkit.Imagery.Models.ModelInstallation.Failure.get -> Snail.Toolkit.Imagery.ImageryRefusal?
 Snail.Toolkit.Imagery.Models.ModelInstallation.Failure.init -> void
 Snail.Toolkit.Imagery.Models.ModelInstallation.ModelInstallation() -> void
+Snail.Toolkit.Imagery.Models.ModelPurpose
+Snail.Toolkit.Imagery.Models.ModelPurpose.Boxes = 2 -> Snail.Toolkit.Imagery.Models.ModelPurpose
+Snail.Toolkit.Imagery.Models.ModelPurpose.Drawing = 0 -> Snail.Toolkit.Imagery.Models.ModelPurpose
+Snail.Toolkit.Imagery.Models.ModelPurpose.Subject = 1 -> Snail.Toolkit.Imagery.Models.ModelPurpose
 Snail.Toolkit.Imagery.RefusalTypes
+Snail.Toolkit.Imagery.Urgency
+Snail.Toolkit.Imagery.Urgency.High = 2 -> Snail.Toolkit.Imagery.Urgency
+Snail.Toolkit.Imagery.Urgency.Low = 0 -> Snail.Toolkit.Imagery.Urgency
+Snail.Toolkit.Imagery.Urgency.Normal = 1 -> Snail.Toolkit.Imagery.Urgency
+const Snail.Toolkit.Imagery.Cutouts.CutoutLimits.LeastSide = 16 -> int
+const Snail.Toolkit.Imagery.Cutouts.CutoutLimits.MostBoxes = 16 -> int
+const Snail.Toolkit.Imagery.Cutouts.CutoutLimits.MostBytes = 50000000 -> int
+const Snail.Toolkit.Imagery.Cutouts.CutoutLimits.MostPixels = 50000000 -> int
 const Snail.Toolkit.Imagery.Drawings.DrawingLimits.LeastSide = 256 -> int
 const Snail.Toolkit.Imagery.Drawings.DrawingLimits.MostPromptLength = 8000 -> int
 const Snail.Toolkit.Imagery.Drawings.DrawingLimits.MostSeeds = 8 -> int
@@ -207,6 +305,18 @@ const Snail.Toolkit.Imagery.RefusalTypes.NotInstalled = "notInstalled" -> string
 const Snail.Toolkit.Imagery.RefusalTypes.Timeout = "timeout" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.TooMany = "tooMany" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.Unauthorized = "unauthorized" -> string!
+override Snail.Toolkit.Imagery.Cutouts.CutoutReport.Equals(object? obj) -> bool
+override Snail.Toolkit.Imagery.Cutouts.CutoutReport.GetHashCode() -> int
+override Snail.Toolkit.Imagery.Cutouts.CutoutReport.ToString() -> string!
+override Snail.Toolkit.Imagery.Cutouts.CutoutRequest.Equals(object? obj) -> bool
+override Snail.Toolkit.Imagery.Cutouts.CutoutRequest.GetHashCode() -> int
+override Snail.Toolkit.Imagery.Cutouts.CutoutRequest.ToString() -> string!
+override Snail.Toolkit.Imagery.Cutouts.PictureBox.Equals(object? obj) -> bool
+override Snail.Toolkit.Imagery.Cutouts.PictureBox.GetHashCode() -> int
+override Snail.Toolkit.Imagery.Cutouts.PictureBox.ToString() -> string!
+override Snail.Toolkit.Imagery.Cutouts.Silhouette.Equals(object? obj) -> bool
+override Snail.Toolkit.Imagery.Cutouts.Silhouette.GetHashCode() -> int
+override Snail.Toolkit.Imagery.Cutouts.Silhouette.ToString() -> string!
 override Snail.Toolkit.Imagery.Drawings.DrawingReport.Equals(object? obj) -> bool
 override Snail.Toolkit.Imagery.Drawings.DrawingReport.GetHashCode() -> int
 override Snail.Toolkit.Imagery.Drawings.DrawingReport.ToString() -> string!
@@ -228,6 +338,14 @@ override Snail.Toolkit.Imagery.Models.ImageryModel.ToString() -> string!
 override Snail.Toolkit.Imagery.Models.ModelInstallation.Equals(object? obj) -> bool
 override Snail.Toolkit.Imagery.Models.ModelInstallation.GetHashCode() -> int
 override Snail.Toolkit.Imagery.Models.ModelInstallation.ToString() -> string!
+static Snail.Toolkit.Imagery.Cutouts.CutoutReport.operator !=(Snail.Toolkit.Imagery.Cutouts.CutoutReport? left, Snail.Toolkit.Imagery.Cutouts.CutoutReport? right) -> bool
+static Snail.Toolkit.Imagery.Cutouts.CutoutReport.operator ==(Snail.Toolkit.Imagery.Cutouts.CutoutReport? left, Snail.Toolkit.Imagery.Cutouts.CutoutReport? right) -> bool
+static Snail.Toolkit.Imagery.Cutouts.CutoutRequest.operator !=(Snail.Toolkit.Imagery.Cutouts.CutoutRequest? left, Snail.Toolkit.Imagery.Cutouts.CutoutRequest? right) -> bool
+static Snail.Toolkit.Imagery.Cutouts.CutoutRequest.operator ==(Snail.Toolkit.Imagery.Cutouts.CutoutRequest? left, Snail.Toolkit.Imagery.Cutouts.CutoutRequest? right) -> bool
+static Snail.Toolkit.Imagery.Cutouts.PictureBox.operator !=(Snail.Toolkit.Imagery.Cutouts.PictureBox? left, Snail.Toolkit.Imagery.Cutouts.PictureBox? right) -> bool
+static Snail.Toolkit.Imagery.Cutouts.PictureBox.operator ==(Snail.Toolkit.Imagery.Cutouts.PictureBox? left, Snail.Toolkit.Imagery.Cutouts.PictureBox? right) -> bool
+static Snail.Toolkit.Imagery.Cutouts.Silhouette.operator !=(Snail.Toolkit.Imagery.Cutouts.Silhouette? left, Snail.Toolkit.Imagery.Cutouts.Silhouette? right) -> bool
+static Snail.Toolkit.Imagery.Cutouts.Silhouette.operator ==(Snail.Toolkit.Imagery.Cutouts.Silhouette? left, Snail.Toolkit.Imagery.Cutouts.Silhouette? right) -> bool
 static Snail.Toolkit.Imagery.Drawings.DrawingLimits.MostWait.get -> System.TimeSpan
 static Snail.Toolkit.Imagery.Drawings.DrawingReport.operator !=(Snail.Toolkit.Imagery.Drawings.DrawingReport? left, Snail.Toolkit.Imagery.Drawings.DrawingReport? right) -> bool
 static Snail.Toolkit.Imagery.Drawings.DrawingReport.operator ==(Snail.Toolkit.Imagery.Drawings.DrawingReport? left, Snail.Toolkit.Imagery.Drawings.DrawingReport? right) -> bool

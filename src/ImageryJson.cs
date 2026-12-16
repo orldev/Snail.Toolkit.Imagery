@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Snail.Toolkit.Imagery.Cutouts;
 using Snail.Toolkit.Imagery.Drawings;
 using Snail.Toolkit.Imagery.Models;
 
@@ -12,6 +13,8 @@ namespace Snail.Toolkit.Imagery;
     RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(DrawingRequest))]
 [JsonSerializable(typeof(DrawingReport))]
+[JsonSerializable(typeof(CutoutRequest))]
+[JsonSerializable(typeof(CutoutReport))]
 [JsonSerializable(typeof(IReadOnlyList<ImageryModel>))]
 [JsonSerializable(typeof(ImageryModel))]
 [JsonSerializable(typeof(ImageryStatus))]

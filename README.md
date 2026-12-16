@@ -1,7 +1,7 @@
 # Snail.Toolkit.Imagery
 
-Typed client of Snail Imagery, the picture server: asks for a drawing, waits for it and reads its pictures.
-The server runs the models on a Mac of your own; it lives in
+Typed client of Snail Imagery, the picture server: draws from words, cuts things out of pictures,
+waits for the work and reads what came of it. The server runs the models on a Mac of your own; it lives in
 [Snail.MCP.Imagery](https://github.com/orldev/Snail.MCP.Imagery).
 
 ```csharp
@@ -30,20 +30,37 @@ public sealed class Covers(IImageryClient imagery)
 }
 ```
 
+Cutting out takes the bytes of a PNG, JPEG or WebP file. Without boxes it finds the subject of the picture, with boxes
+the thing inside each:
+
+```csharp
+CutoutRequest windows = new() { Boxes = [new PictureBox(Left: 0.31, Top: 0.22, Right: 0.48, Bottom: 0.41)] };
+CutoutReport report = await imagery.CutOutAsync(photo, windows, cancellationToken: cancellationToken);
+
+foreach (Silhouette window in report.Silhouettes)
+{
+    byte[]? mask = await imagery.ReadSilhouetteAsync(report.Id, window.Number, SilhouetteForm.Mask, cancellationToken);
+}
+
+await imagery.TryRemoveCutoutAsync(report.Id, cancellationToken);
+```
+
 ## What to know
 
-- **The client picks the id.** `StartDrawingAsync(id, …)` can be sent again after a lost answer: the server finds the
-  drawing it has instead of starting a second one. Keep the id with your own record, and the work survives a restart of
-  your program too: ask `FindDrawingAsync(id)`.
-- **One drawing at a time.** Everything asked for waits in one line; `Urgency` decides who goes first and
-  `DrawingReport.Ahead` says how many are before you.
-- **A failed drawing is an answer, not an exception.** `DrawingReport.Failure` carries the reason. An
+- **The client picks the id.** `StartDrawingAsync(id, …)` and `StartCutoutAsync(id, …)` can be sent again after a lost answer: the server finds the
+  work it has instead of starting a second one. Keep the id with your own record, and the work survives a restart of
+  your program too: ask `FindDrawingAsync(id)` or `FindCutoutAsync(id)`.
+- **One work at a time.** Everything asked for waits in one line; `Urgency` decides who goes first and
+  `Ahead` of the report says how many are before you.
+- **Failed work is an answer, not an exception.** `Failure` of the report carries the reason. An
   `ImageryException` means the server refused the call itself: `Refusal.Type` is a word of `RefusalTypes` to branch on.
-- **Pictures are kept for a limited time**, until `DrawingReport.KeptUntil`. Read them, then remove the drawing.
-- **`DrawAsync` waits out a server that is down** for `ImageryOptions.Patience`, a minute unless set; cancelling it
-  removes the drawing from the server.
-
-- **Models come and go.** `GetModelsAsync` says which are installed, what each takes and who uses it. With a key that may
+- **What a cutout gives.** Every file is as large as the picture turned the right way up: the thing on transparency, its
+  grey mask, or a small JPEG. `Silhouette.Number` is the number of its box; a box with nothing in it has no silhouette.
+  `Coverage` says how much of the box is filled, so a caller decides what is too little.
+- **Pictures are kept for a limited time**, until `KeptUntil` of the report. Read them, then remove the work.
+- **`DrawAsync` and `CutOutAsync` wait out a server that goes down under them** for `ImageryOptions.Patience`, a minute unless set; cancelling it
+  removes the work from the server.
+- **Models come and go.** `GetModelsAsync` says what each is for, which are installed, what each takes and who uses it. With a key that may
   manage models, `InstallModelAsync` downloads one and `TryRemoveModelAsync` deletes it; a model others still use is
   refused with `RefusalTypes.InUse` and their names, unless `evenIfUsed` is set.
 

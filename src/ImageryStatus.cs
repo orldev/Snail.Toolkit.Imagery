@@ -12,10 +12,10 @@ public sealed record ImageryStatus
     /// <summary>The program that draws and its version; null when it is not installed.</summary>
     public string? Engine { get; init; }
 
-    /// <summary>Whether something is being drawn now, for any client.</summary>
-    public required bool IsDrawing { get; init; }
+    /// <summary>Whether something is being drawn or cut out now, for any client.</summary>
+    public required bool IsBusy { get; init; }
 
-    /// <summary>How many drawings of all clients wait.</summary>
+    /// <summary>How many drawings and cutouts of all clients wait.</summary>
     public required int Waiting { get; init; }
 
     /// <summary>Free space on the disk that holds the pictures.</summary>

@@ -208,13 +208,14 @@ public sealed class ImageryClientTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(
             HttpStatusCode.OK,
-            """[{"name":"flux2-klein-4b","title":"FLUX.2 klein 4B","license":"Apache-2.0","isInstalled":true,"isDefault":true,"usualSteps":4,"bytes":15,"revision":"r1","usedBy":["folio"]}]"""));
+            """[{"name":"flux2-klein-4b","title":"FLUX.2 klein 4B","purpose":"drawing","license":"Apache-2.0","isInstalled":true,"isDefault":true,"usualSteps":4,"bytes":15,"revision":"r1","usedBy":["folio"]}]"""));
 
         ImageryModel model = Assert.Single(await server.Client().GetModelsAsync());
 
         Assert.True(model.IsInstalled);
         Assert.Equal(["folio"], model.UsedBy);
         Assert.Empty(model.SharedWith);
+        Assert.Equal((ModelPurpose.Drawing, 4), (model.Purpose, model.UsualSteps));
     }
 
     /// <summary>An init property with a default is written over with nothing by the generated reader when its field is left out.</summary>
@@ -296,7 +297,7 @@ public sealed class ImageryClientTests
     private static string Model(long? doneBytes = null, bool isInstalled = false, string? failure = null) =>
         $$"""
         {
-          "name": "z", "title": "Z", "license": "Apache-2.0", "isInstalled": {{(isInstalled ? "true" : "false")}}, "isDefault": false, "usualSteps": 9, "bytes": 10, "revision": "r1",
+          "name": "z", "title": "Z", "purpose": "drawing", "license": "Apache-2.0", "isInstalled": {{(isInstalled ? "true" : "false")}}, "isDefault": false, "usualSteps": 9, "bytes": 10, "revision": "r1",
           "installation": {{(doneBytes is null ? "null" : $$"""{"askedAt":"2026-12-16T10:00:00Z","doneBytes":{{doneBytes}},"failure":{{(failure is null ? "null" : $$"""{"error":"{{failure}}","hint":null,"type":"engine"}""")}}}""")}}
         }
         """;
