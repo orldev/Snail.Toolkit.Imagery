@@ -43,5 +43,9 @@ public sealed class Covers(IImageryClient imagery)
 - **`DrawAsync` waits out a server that is down** for `ImageryOptions.Patience`, a minute unless set; cancelling it
   removes the drawing from the server.
 
+- **Models come and go.** `GetModelsAsync` says which are installed, what each takes and who uses it. With a key that may
+  manage models, `InstallModelAsync` downloads one and `TryRemoveModelAsync` deletes it; a model others still use is
+  refused with `RefusalTypes.InUse` and their names, unless `evenIfUsed` is set.
+
 The public API: [docs/reference](docs/reference). Built on [Snail.Sdk](https://github.com/orldev/Snail.Sdk): the rules,
 the public API kept in `src/PublicAPI.*.txt`, validation against the last release, the shared workflows.

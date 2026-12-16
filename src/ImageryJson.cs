@@ -13,6 +13,7 @@ namespace Snail.Toolkit.Imagery;
 [JsonSerializable(typeof(DrawingRequest))]
 [JsonSerializable(typeof(DrawingReport))]
 [JsonSerializable(typeof(IReadOnlyList<ImageryModel>))]
+[JsonSerializable(typeof(ImageryModel))]
 [JsonSerializable(typeof(ImageryStatus))]
 [JsonSerializable(typeof(ImageryRefusal))]
 internal sealed partial class ImageryJson : JsonSerializerContext;

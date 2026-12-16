@@ -12,16 +12,25 @@ public static class RefusalTypes
     /// <summary>There is no such drawing, picture or model, or it belongs to another client.</summary>
     public const string NotFound = "notFound";
 
-    /// <summary>The id already names a different drawing.</summary>
+    /// <summary>The key is known and does not allow this.</summary>
+    public const string Forbidden = "forbidden";
+
+    /// <summary>The id already names a different drawing, or the model is being removed at this moment.</summary>
     public const string Conflict = "conflict";
 
     /// <summary>The model's weights are not on the server.</summary>
     public const string NotInstalled = "notInstalled";
 
+    /// <summary>Somebody still uses the model, so it is not removed.</summary>
+    public const string InUse = "inUse";
+
+    /// <summary>The server's disk has no room for the model.</summary>
+    public const string NoSpace = "noSpace";
+
     /// <summary>The client has as many unfinished drawings as it may.</summary>
     public const string TooMany = "tooMany";
 
-    /// <summary>The program that draws ended with an error.</summary>
+    /// <summary>The program that draws, downloads or removes ended with an error.</summary>
     public const string Engine = "engine";
 
     /// <summary>The drawing took longer than the server allows.</summary>

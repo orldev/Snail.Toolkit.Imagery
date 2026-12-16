@@ -196,7 +196,7 @@ public sealed class ImageryClientTests
     [Theory]
     [InlineData(HttpStatusCode.NoContent, "", true)]
     [InlineData(HttpStatusCode.NotFound, Missing, false)]
-    public async Task TryTryRemoveDrawing_SaysWhetherThereWasOne(HttpStatusCode status, string body, bool isRemoved)
+    public async Task TryRemoveDrawing_SaysWhetherThereWasOne(HttpStatusCode status, string body, bool isRemoved)
     {
         ScriptedServer server = new(ScriptedServer.Answers(status, body));
 
@@ -208,12 +208,13 @@ public sealed class ImageryClientTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(
             HttpStatusCode.OK,
-            """[{"name":"flux2-klein-4b","title":"FLUX.2 klein 4B","license":"Apache-2.0","isInstalled":true,"isDefault":true,"usualSteps":4,"bytes":15,"usedBy":["folio"]}]"""));
+            """[{"name":"flux2-klein-4b","title":"FLUX.2 klein 4B","license":"Apache-2.0","isInstalled":true,"isDefault":true,"usualSteps":4,"bytes":15,"revision":"r1","usedBy":["folio"]}]"""));
 
         ImageryModel model = Assert.Single(await server.Client().GetModelsAsync());
 
         Assert.True(model.IsInstalled);
         Assert.Equal(["folio"], model.UsedBy);
+        Assert.Empty(model.SharedWith);
     }
 
     /// <summary>An init property with a default is written over with nothing by the generated reader when its field is left out.</summary>
@@ -229,6 +230,77 @@ public sealed class ImageryClientTests
         Assert.Empty(report!.Pictures);
     }
 
+    [Fact]
+    public async Task FindModel_Unknown_IsNull()
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NotFound, Missing));
+
+        Assert.Null(await server.Client().FindModelAsync("a/b"));
+        Assert.Equal("/models/a%2Fb", server.Requests[0].Address);
+    }
+
+    [Fact]
+    public async Task InstallModel_UntilInstalled_ReportsHowFarItIs()
+    {
+        ScriptedServer server = new(
+            ScriptedServer.Answers(HttpStatusCode.Accepted, Model(doneBytes: 0)),
+            ScriptedServer.Answers(HttpStatusCode.OK, Model(doneBytes: 9)),
+            ScriptedServer.IsGone(),
+            ScriptedServer.Answers(HttpStatusCode.OK, Model(isInstalled: true)));
+        Followed followed = new();
+
+        ImageryModel model = await server.Client().InstallModelAsync("z", followed);
+
+        Assert.True(model.IsInstalled);
+        Assert.Equal([0, 9, null], followed.DoneBytes);
+        Assert.Equal((HttpMethod.Put, "/models/z"), (server.Requests[0].Method, server.Requests[0].Address));
+        Assert.Equal((HttpMethod.Get, "/models/z?wait=10"), (server.Requests[1].Method, server.Requests[1].Address));
+    }
+
+    [Fact]
+    public async Task InstallModel_WhenItFails_AnswersWithTheFailure()
+    {
+        ScriptedServer server = new(
+            ScriptedServer.Answers(HttpStatusCode.Accepted, Model(doneBytes: 0)),
+            ScriptedServer.Answers(HttpStatusCode.OK, Model(doneBytes: 5, failure: "no network")));
+
+        ImageryModel model = await server.Client().InstallModelAsync("z");
+
+        Assert.Equal("no network", model.Installation!.Failure!.Error);
+    }
+
+    /// <summary>The model is neither there nor on its way: somebody removed it, and answering with it would read as success.</summary>
+    [Fact]
+    public async Task InstallModel_StoppedBySomebodyElse_SaysSo()
+    {
+        ScriptedServer server = new(
+            ScriptedServer.Answers(HttpStatusCode.Accepted, Model(doneBytes: 0)),
+            ScriptedServer.Answers(HttpStatusCode.OK, Model()));
+
+        ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().InstallModelAsync("z"));
+
+        Assert.Equal(RefusalTypes.NotFound, refused.Refusal.Type);
+    }
+
+    [Theory]
+    [InlineData(false, "/models/z")]
+    [InlineData(true, "/models/z?evenIfUsed=true")]
+    public async Task TryRemoveModel_AsksAsItIsTold(bool evenIfUsed, string address)
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NoContent));
+
+        Assert.True(await server.Client().TryRemoveModelAsync("z", evenIfUsed));
+        Assert.Equal((HttpMethod.Delete, address), (server.Requests[0].Method, server.Requests[0].Address));
+    }
+
+    private static string Model(long? doneBytes = null, bool isInstalled = false, string? failure = null) =>
+        $$"""
+        {
+          "name": "z", "title": "Z", "license": "Apache-2.0", "isInstalled": {{(isInstalled ? "true" : "false")}}, "isDefault": false, "usualSteps": 9, "bytes": 10, "revision": "r1",
+          "installation": {{(doneBytes is null ? "null" : $$"""{"askedAt":"2026-12-16T10:00:00Z","doneBytes":{{doneBytes}},"failure":{{(failure is null ? "null" : $$"""{"error":"{{failure}}","hint":null,"type":"engine"}""")}}}""")}}
+        }
+        """;
+
     private static string Report(string state) =>
         $$"""
         {
@@ -243,5 +315,12 @@ public sealed class ImageryClientTests
         public List<DrawingState> States { get; } = [];
 
         public void Report(DrawingReport value) => States.Add(value.State);
+    }
+
+    private sealed class Followed : IProgress<ImageryModel>
+    {
+        public List<long?> DoneBytes { get; } = [];
+
+        public void Report(ImageryModel value) => DoneBytes.Add(value.Installation?.DoneBytes);
     }
 }

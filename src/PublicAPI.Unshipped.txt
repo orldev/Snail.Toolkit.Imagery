@@ -84,20 +84,28 @@ Snail.Toolkit.Imagery.Extensions.ServiceCollectionExtensions.extension(Microsoft
 Snail.Toolkit.Imagery.IImageryClient
 Snail.Toolkit.Imagery.IImageryClient.DrawAsync(Snail.Toolkit.Imagery.Drawings.DrawingRequest! request, System.IProgress<Snail.Toolkit.Imagery.Drawings.DrawingReport!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport!>!
 Snail.Toolkit.Imagery.IImageryClient.FindDrawingAsync(System.Guid id, System.TimeSpan wait = default(System.TimeSpan), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport?>!
+Snail.Toolkit.Imagery.IImageryClient.FindModelAsync(string! name, System.TimeSpan wait = default(System.TimeSpan), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel?>!
 Snail.Toolkit.Imagery.IImageryClient.GetModelsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Snail.Toolkit.Imagery.Models.ImageryModel!>!>!
 Snail.Toolkit.Imagery.IImageryClient.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.ImageryStatus!>!
+Snail.Toolkit.Imagery.IImageryClient.InstallModelAsync(string! name, System.IProgress<Snail.Toolkit.Imagery.Models.ImageryModel!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel!>!
 Snail.Toolkit.Imagery.IImageryClient.ReadPictureAsync(System.Guid id, int number, Snail.Toolkit.Imagery.Drawings.PictureForm form = Snail.Toolkit.Imagery.Drawings.PictureForm.Original, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]?>!
 Snail.Toolkit.Imagery.IImageryClient.StartDrawingAsync(System.Guid id, Snail.Toolkit.Imagery.Drawings.DrawingRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport!>!
+Snail.Toolkit.Imagery.IImageryClient.StartInstallingModelAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel!>!
 Snail.Toolkit.Imagery.IImageryClient.TryRemoveDrawingAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Snail.Toolkit.Imagery.IImageryClient.TryRemoveModelAsync(string! name, bool evenIfUsed = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Snail.Toolkit.Imagery.ImageryClient
 Snail.Toolkit.Imagery.ImageryClient.DrawAsync(Snail.Toolkit.Imagery.Drawings.DrawingRequest! request, System.IProgress<Snail.Toolkit.Imagery.Drawings.DrawingReport!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport!>!
 Snail.Toolkit.Imagery.ImageryClient.FindDrawingAsync(System.Guid id, System.TimeSpan wait = default(System.TimeSpan), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport?>!
+Snail.Toolkit.Imagery.ImageryClient.FindModelAsync(string! name, System.TimeSpan wait = default(System.TimeSpan), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel?>!
 Snail.Toolkit.Imagery.ImageryClient.GetModelsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Snail.Toolkit.Imagery.Models.ImageryModel!>!>!
 Snail.Toolkit.Imagery.ImageryClient.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.ImageryStatus!>!
 Snail.Toolkit.Imagery.ImageryClient.ImageryClient(System.Net.Http.HttpClient! http, Microsoft.Extensions.Options.IOptions<Snail.Toolkit.Imagery.ImageryOptions!>! options, System.TimeProvider? time = null) -> void
+Snail.Toolkit.Imagery.ImageryClient.InstallModelAsync(string! name, System.IProgress<Snail.Toolkit.Imagery.Models.ImageryModel!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel!>!
 Snail.Toolkit.Imagery.ImageryClient.ReadPictureAsync(System.Guid id, int number, Snail.Toolkit.Imagery.Drawings.PictureForm form = Snail.Toolkit.Imagery.Drawings.PictureForm.Original, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]?>!
 Snail.Toolkit.Imagery.ImageryClient.StartDrawingAsync(System.Guid id, Snail.Toolkit.Imagery.Drawings.DrawingRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport!>!
+Snail.Toolkit.Imagery.ImageryClient.StartInstallingModelAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel!>!
 Snail.Toolkit.Imagery.ImageryClient.TryRemoveDrawingAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Snail.Toolkit.Imagery.ImageryClient.TryRemoveModelAsync(string! name, bool evenIfUsed = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Snail.Toolkit.Imagery.ImageryException
 Snail.Toolkit.Imagery.ImageryException.ImageryException(System.Net.HttpStatusCode statusCode, Snail.Toolkit.Imagery.ImageryRefusal! refusal, System.Exception? innerException = null) -> void
 Snail.Toolkit.Imagery.ImageryException.Refusal.get -> Snail.Toolkit.Imagery.ImageryRefusal!
@@ -141,10 +149,12 @@ Snail.Toolkit.Imagery.ImageryStatus.Waiting.get -> int
 Snail.Toolkit.Imagery.ImageryStatus.Waiting.init -> void
 Snail.Toolkit.Imagery.Models.ImageryModel
 Snail.Toolkit.Imagery.Models.ImageryModel.<Clone>$() -> Snail.Toolkit.Imagery.Models.ImageryModel!
-Snail.Toolkit.Imagery.Models.ImageryModel.Bytes.get -> long?
+Snail.Toolkit.Imagery.Models.ImageryModel.Bytes.get -> long
 Snail.Toolkit.Imagery.Models.ImageryModel.Bytes.init -> void
 Snail.Toolkit.Imagery.Models.ImageryModel.Equals(Snail.Toolkit.Imagery.Models.ImageryModel? other) -> bool
 Snail.Toolkit.Imagery.Models.ImageryModel.ImageryModel() -> void
+Snail.Toolkit.Imagery.Models.ImageryModel.Installation.get -> Snail.Toolkit.Imagery.Models.ModelInstallation?
+Snail.Toolkit.Imagery.Models.ImageryModel.Installation.init -> void
 Snail.Toolkit.Imagery.Models.ImageryModel.IsDefault.get -> bool
 Snail.Toolkit.Imagery.Models.ImageryModel.IsDefault.init -> void
 Snail.Toolkit.Imagery.Models.ImageryModel.IsInstalled.get -> bool
@@ -155,14 +165,26 @@ Snail.Toolkit.Imagery.Models.ImageryModel.License.get -> string!
 Snail.Toolkit.Imagery.Models.ImageryModel.License.init -> void
 Snail.Toolkit.Imagery.Models.ImageryModel.Name.get -> string!
 Snail.Toolkit.Imagery.Models.ImageryModel.Name.init -> void
-Snail.Toolkit.Imagery.Models.ImageryModel.Revision.get -> string?
+Snail.Toolkit.Imagery.Models.ImageryModel.Revision.get -> string!
 Snail.Toolkit.Imagery.Models.ImageryModel.Revision.init -> void
+Snail.Toolkit.Imagery.Models.ImageryModel.SharedWith.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Snail.Toolkit.Imagery.Models.ImageryModel.SharedWith.set -> void
 Snail.Toolkit.Imagery.Models.ImageryModel.Title.get -> string!
 Snail.Toolkit.Imagery.Models.ImageryModel.Title.init -> void
 Snail.Toolkit.Imagery.Models.ImageryModel.UsedBy.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Snail.Toolkit.Imagery.Models.ImageryModel.UsedBy.set -> void
 Snail.Toolkit.Imagery.Models.ImageryModel.UsualSteps.get -> int
 Snail.Toolkit.Imagery.Models.ImageryModel.UsualSteps.init -> void
+Snail.Toolkit.Imagery.Models.ModelInstallation
+Snail.Toolkit.Imagery.Models.ModelInstallation.<Clone>$() -> Snail.Toolkit.Imagery.Models.ModelInstallation!
+Snail.Toolkit.Imagery.Models.ModelInstallation.AskedAt.get -> System.DateTimeOffset
+Snail.Toolkit.Imagery.Models.ModelInstallation.AskedAt.init -> void
+Snail.Toolkit.Imagery.Models.ModelInstallation.DoneBytes.get -> long
+Snail.Toolkit.Imagery.Models.ModelInstallation.DoneBytes.init -> void
+Snail.Toolkit.Imagery.Models.ModelInstallation.Equals(Snail.Toolkit.Imagery.Models.ModelInstallation? other) -> bool
+Snail.Toolkit.Imagery.Models.ModelInstallation.Failure.get -> Snail.Toolkit.Imagery.ImageryRefusal?
+Snail.Toolkit.Imagery.Models.ModelInstallation.Failure.init -> void
+Snail.Toolkit.Imagery.Models.ModelInstallation.ModelInstallation() -> void
 Snail.Toolkit.Imagery.RefusalTypes
 const Snail.Toolkit.Imagery.Drawings.DrawingLimits.LeastSide = 256 -> int
 const Snail.Toolkit.Imagery.Drawings.DrawingLimits.MostPromptLength = 8000 -> int
@@ -175,8 +197,11 @@ const Snail.Toolkit.Imagery.ImageryOptions.SectionName = "Imagery" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.Arguments = "arguments" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.Conflict = "conflict" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.Engine = "engine" -> string!
+const Snail.Toolkit.Imagery.RefusalTypes.Forbidden = "forbidden" -> string!
+const Snail.Toolkit.Imagery.RefusalTypes.InUse = "inUse" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.Internal = "internal" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.Interrupted = "interrupted" -> string!
+const Snail.Toolkit.Imagery.RefusalTypes.NoSpace = "noSpace" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.NotFound = "notFound" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.NotInstalled = "notInstalled" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.Timeout = "timeout" -> string!
@@ -200,6 +225,9 @@ override Snail.Toolkit.Imagery.ImageryStatus.ToString() -> string!
 override Snail.Toolkit.Imagery.Models.ImageryModel.Equals(object? obj) -> bool
 override Snail.Toolkit.Imagery.Models.ImageryModel.GetHashCode() -> int
 override Snail.Toolkit.Imagery.Models.ImageryModel.ToString() -> string!
+override Snail.Toolkit.Imagery.Models.ModelInstallation.Equals(object? obj) -> bool
+override Snail.Toolkit.Imagery.Models.ModelInstallation.GetHashCode() -> int
+override Snail.Toolkit.Imagery.Models.ModelInstallation.ToString() -> string!
 static Snail.Toolkit.Imagery.Drawings.DrawingLimits.MostWait.get -> System.TimeSpan
 static Snail.Toolkit.Imagery.Drawings.DrawingReport.operator !=(Snail.Toolkit.Imagery.Drawings.DrawingReport? left, Snail.Toolkit.Imagery.Drawings.DrawingReport? right) -> bool
 static Snail.Toolkit.Imagery.Drawings.DrawingReport.operator ==(Snail.Toolkit.Imagery.Drawings.DrawingReport? left, Snail.Toolkit.Imagery.Drawings.DrawingReport? right) -> bool
@@ -215,3 +243,5 @@ static Snail.Toolkit.Imagery.ImageryStatus.operator !=(Snail.Toolkit.Imagery.Ima
 static Snail.Toolkit.Imagery.ImageryStatus.operator ==(Snail.Toolkit.Imagery.ImageryStatus? left, Snail.Toolkit.Imagery.ImageryStatus? right) -> bool
 static Snail.Toolkit.Imagery.Models.ImageryModel.operator !=(Snail.Toolkit.Imagery.Models.ImageryModel? left, Snail.Toolkit.Imagery.Models.ImageryModel? right) -> bool
 static Snail.Toolkit.Imagery.Models.ImageryModel.operator ==(Snail.Toolkit.Imagery.Models.ImageryModel? left, Snail.Toolkit.Imagery.Models.ImageryModel? right) -> bool
+static Snail.Toolkit.Imagery.Models.ModelInstallation.operator !=(Snail.Toolkit.Imagery.Models.ModelInstallation? left, Snail.Toolkit.Imagery.Models.ModelInstallation? right) -> bool
+static Snail.Toolkit.Imagery.Models.ModelInstallation.operator ==(Snail.Toolkit.Imagery.Models.ModelInstallation? left, Snail.Toolkit.Imagery.Models.ModelInstallation? right) -> bool

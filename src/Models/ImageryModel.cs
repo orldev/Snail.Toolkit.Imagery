@@ -21,16 +21,22 @@ public sealed record ImageryModel
     /// <summary>Steps it takes when a request names none.</summary>
     public required int UsualSteps { get; init; }
 
-    /// <summary>What its weights take on the server's disk; null when it is not installed.</summary>
-    public long? Bytes { get; init; }
+    /// <summary>What its weights take on the server's disk, or would take once installed.</summary>
+    public required long Bytes { get; init; }
 
-    /// <summary>The revision of its weights; null when it is not installed.</summary>
-    public string? Revision { get; init; }
+    /// <summary>The revision of the weights the server draws with.</summary>
+    public required string Revision { get; init; }
+
+    /// <summary>The installation under way, or the last one when it failed; null otherwise.</summary>
+    public ModelInstallation? Installation { get; init; }
 
     /// <summary>When it last drew through this server; null when it never did.</summary>
-    /// <remarks>Programs that run the same weights past the server are not counted.</remarks>
+    /// <remarks>Programs that run the same weights past the server are not counted: <see cref="SharedWith"/> names them.</remarks>
     public DateTimeOffset? LastUsedAt { get; init; }
 
     /// <summary>The clients it ever drew for, by name.</summary>
     public IReadOnlyList<string> UsedBy { get; set; } = [];
+
+    /// <summary>The programs that run the same weights past the server, as its operator named them.</summary>
+    public IReadOnlyList<string> SharedWith { get; set; } = [];
 }
