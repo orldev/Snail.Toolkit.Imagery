@@ -16,5 +16,9 @@ public enum ModelPurpose
 
     /// <summary>It finds the things inside boxes of a picture.</summary>
     [JsonStringEnumMemberName("boxes")]
-    Boxes = 2
+    Boxes = 2,
+
+    /// <summary>Something this client was not built with: the server is newer.</summary>
+    [JsonStringEnumMemberName("unknown")]
+    Unknown = 3
 }

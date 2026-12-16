@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Microsoft.Extensions.Logging;
 
 namespace Snail.Toolkit.Imagery.Tests;
 
@@ -15,12 +16,12 @@ internal sealed class ScriptedServer(params Func<HttpResponseMessage>[] answers)
 
     public static Func<HttpResponseMessage> IsGone() => () => throw new HttpRequestException("connection refused");
 
-    public ImageryClient Client(TimeSpan? patience = null, TimeProvider? time = null)
+    public ImageryClient Client(TimeSpan? patience = null, TimeProvider? time = null, ILogger<ImageryClient>? logger = null)
     {
         HttpClient http = new(this) { BaseAddress = new Uri("http://imagery.test/") };
         ImageryOptions options = new() { Patience = patience ?? TimeSpan.FromMinutes(1) };
 
-        return new ImageryClient(http, Microsoft.Extensions.Options.Options.Create(options), time ?? new HurriedTime());
+        return new ImageryClient(http, Microsoft.Extensions.Options.Options.Create(options), time ?? new HurriedTime(), logger);
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

@@ -46,6 +46,28 @@ public sealed class RegistrationTests
         Assert.Throws<OptionsValidationException>(() => services.GetRequiredService<IOptions<ImageryOptions>>().Value);
     }
 
+    /// <summary>A singleton keeps its client for good, so nothing but the transport itself can notice that the server moved.</summary>
+    [Fact]
+    public void AddImagery_ForAClientKeptForGood_RenewsItsConnections()
+    {
+        HttpMessageHandler? handler = null;
+        using ServiceProvider services = new ServiceCollection()
+            .AddImagery(
+                options =>
+                {
+                    options.Address = "http://mini.test";
+                    options.ApiKey = "k1";
+                },
+                client => client.ConfigurePrimaryHttpMessageHandler((primary, _) => handler = primary))
+            .BuildServiceProvider();
+
+        services.GetRequiredService<IImageryClient>();
+
+        SocketsHttpHandler transport = Assert.IsType<SocketsHttpHandler>(handler);
+        Assert.Equal(TimeSpan.FromMinutes(5), transport.PooledConnectionLifetime);
+        Assert.Equal(TimeSpan.FromSeconds(10), transport.ConnectTimeout);
+    }
+
     private sealed class Keeping : HttpMessageHandler
     {
         public HttpRequestMessage? Last { get; private set; }

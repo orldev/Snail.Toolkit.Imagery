@@ -17,7 +17,11 @@ public sealed class ImageryOptions
     /// <remarks>Has to leave room above <see cref="Drawings.DrawingLimits.MostWait"/>, the longest the server holds a question open.</remarks>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(100);
 
-    /// <summary>How long <see cref="IImageryClient.DrawAsync"/> keeps asking a server that stopped answering before it gives up.</summary>
-    /// <remarks>A drawing survives a restart of the server and a lost connection, so waiting one out loses nothing.</remarks>
+    /// <summary>How long drawing, cutting out, installing and reading a file keep asking a server that stopped answering, from its first silence, before they give up.</summary>
+    /// <remarks>
+    /// The work survives a restart of the server and a lost connection, so waiting one out loses nothing. It covers the first
+    /// call too: a server that is off is reported only once the patience is over. Zero gives up at the first silence, as every
+    /// other call does.
+    /// </remarks>
     public TimeSpan Patience { get; set; } = TimeSpan.FromMinutes(1);
 }

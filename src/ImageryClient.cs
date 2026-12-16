@@ -3,6 +3,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Snail.Toolkit.HttpBuilder.Extensions;
 using Snail.Toolkit.Imagery.Cutouts;
@@ -16,9 +18,12 @@ namespace Snail.Toolkit.Imagery;
 /// The transport is <see cref="TypedHttpClientBase"/>, shared with the other toolkit clients; its
 /// <see cref="HttpBuilderException"/> is translated here and never surfaces.
 /// </remarks>
-public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> options, TimeProvider? time = null)
+public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> options, TimeProvider? time = null, ILogger<ImageryClient>? logger = null)
     : TypedHttpClientBase(http), IImageryClient
 {
+    /// <remarks>Down to a tick and never with an exponent: the server reads digits with a point and refuses "1E-05".</remarks>
+    private const string SecondsFormat = "0.#######";
+
     private static readonly TimeSpan PauseBetweenTries = TimeSpan.FromSeconds(2);
 
     /// <remarks>Short of the most the server holds an answer: between two answers nobody hears how far a download is.</remarks>
@@ -27,6 +32,8 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
     private static readonly TimeSpan RemovalTimeout = TimeSpan.FromSeconds(5);
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
+
+    private readonly ILogger _logger = logger ?? NullLogger<ImageryClient>.Instance;
 
     /// <inheritdoc/>
     public async Task<DrawingReport> DrawAsync(DrawingRequest request, IProgress<DrawingReport>? progress = null, CancellationToken cancellationToken = default)
@@ -67,7 +74,7 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
 
         string address = string.Create(CultureInfo.InvariantCulture, $"{AddressOfDrawing(id)}/pictures/{number}");
 
-        return await FindBytesAsync(form == PictureForm.Preview ? $"{address}/preview" : address, cancellationToken).ConfigureAwait(false);
+        return await FindBytesPatientlyAsync(form == PictureForm.Preview ? $"{address}/preview" : address, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -130,7 +137,7 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
             _ => ""
         };
 
-        return await FindBytesAsync(address + ending, cancellationToken).ConfigureAwait(false);
+        return await FindBytesPatientlyAsync(address + ending, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -153,7 +160,7 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
     /// <inheritdoc/>
     public async Task<ImageryModel> InstallModelAsync(string name, IProgress<ImageryModel>? progress = null, CancellationToken cancellationToken = default)
     {
-        ImageryModel model = await StartInstallingModelAsync(name, cancellationToken).ConfigureAwait(false);
+        ImageryModel model = await AskPatientlyAsync(() => StartInstallingModelAsync(name, cancellationToken), cancellationToken).ConfigureAwait(false);
         progress?.Report(model);
 
         while (model.Installation is { Failure: null })
@@ -198,7 +205,7 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
     {
         try
         {
-            T report = await start(cancellationToken).ConfigureAwait(false);
+            T report = await AskPatientlyAsync(() => start(cancellationToken), cancellationToken).ConfigureAwait(false);
             progress?.Report(report);
 
             while (isUnfinished(report))
@@ -222,18 +229,37 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
         await AskPatientlyAsync(() => FindModelAsync(name, PauseOfProgress, cancellationToken), cancellationToken).ConfigureAwait(false)
         ?? throw Gone($"The server no longer knows the model '{name}'.");
 
+    /// <summary>Asks until the server answers, or until it has been silent for the whole patience.</summary>
+    /// <remarks>
+    /// The silence is counted from the first failure and not from the question: the server may hold a question for 50 seconds
+    /// and a call may time out after 100, which is the default patience of 60 spent before the first retry.
+    /// </remarks>
     private async Task<T> AskPatientlyAsync<T>(Func<Task<T>> ask, CancellationToken cancellationToken)
     {
-        long since = _time.GetTimestamp();
+        long? silentSince = null;
 
         while (true)
         {
             try
             {
-                return await ask().ConfigureAwait(false);
+                T answer = await ask().ConfigureAwait(false);
+
+                if (silentSince is { } since)
+                    Log.CameBack(_logger, _time.GetElapsedTime(since));
+
+                return answer;
             }
-            catch (Exception failure) when (IsOutage(failure, cancellationToken) && _time.GetElapsedTime(since) < options.Value.Patience)
+            catch (Exception failure) when (IsOutage(failure, cancellationToken))
             {
+                bool isFirst = silentSince is null;
+                silentSince ??= _time.GetTimestamp();
+
+                if (_time.GetElapsedTime(silentSince.Value) >= options.Value.Patience)
+                    throw;
+
+                if (isFirst)
+                    Log.WentSilent(_logger, options.Value.Patience, failure.Message);
+
                 await Task.Delay(PauseBetweenTries, _time, cancellationToken).ConfigureAwait(false);
             }
         }
@@ -254,6 +280,10 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
         }
     }
 
+    /// <remarks>The work is done and only its file is missing: given up here, the caller would have it drawn or cut a second time.</remarks>
+    private Task<byte[]?> FindBytesPatientlyAsync(string address, CancellationToken cancellationToken) =>
+        AskPatientlyAsync(() => FindBytesAsync(address, cancellationToken), cancellationToken);
+
     private async Task<byte[]?> FindBytesAsync(string address, CancellationToken cancellationToken)
     {
         try
@@ -271,7 +301,7 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
     private async Task<T?> FindAsync<T>(string address, TimeSpan wait, JsonTypeInfo<T> shape, CancellationToken cancellationToken)
         where T : class
     {
-        string? seconds = wait == TimeSpan.Zero ? null : wait.TotalSeconds.ToString(CultureInfo.InvariantCulture);
+        string? seconds = wait == TimeSpan.Zero ? null : wait.TotalSeconds.ToString(SecondsFormat, CultureInfo.InvariantCulture);
 
         try
         {
@@ -357,11 +387,13 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
     private static bool IsAbsent(ImageryException refused) =>
         refused.StatusCode == HttpStatusCode.NotFound && string.Equals(refused.Refusal.Type, RefusalTypes.NotFound, StringComparison.Ordinal);
 
+    /// <remarks>A refusal with a type of its own is an answer, whatever its status: a full disk (507) stays full however often it is asked.</remarks>
     private static bool IsOutage(Exception failure, CancellationToken cancellationToken) => failure switch
     {
         HttpRequestException => true,
         OperationCanceledException => !cancellationToken.IsCancellationRequested,
-        ImageryException refused => refused.StatusCode >= HttpStatusCode.InternalServerError,
+        ImageryException refused => refused.StatusCode >= HttpStatusCode.InternalServerError
+                                    && string.Equals(refused.Refusal.Type, RefusalTypes.Internal, StringComparison.Ordinal),
         _ => false
     };
 

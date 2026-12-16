@@ -33,7 +33,7 @@ The picture server: asks for drawings and cutouts, follows them and reads what c
 
 | Member | Summary |
 | --- | --- |
-| `ImageryClient(HttpClient http, IOptions<ImageryOptions> options, TimeProvider? time = null)` | `IImageryClient` over one `HttpClient` configured by AddImagery. |
+| `ImageryClient(HttpClient http, IOptions<ImageryOptions> options, TimeProvider? time = null, ILogger<ImageryClient>? logger = null)` | `IImageryClient` over one `HttpClient` configured by AddImagery. |
 | `Task<CutoutReport> CutOutAsync(ReadOnlyMemory<byte> picture, CutoutRequest? request = null, IProgress<CutoutReport>? progress = null, CancellationToken cancellationToken = default)` | Cuts the subject out of a picture, or the things inside boxes, and waits for the end, whether it ends with silhouettes or with `Failure`. |
 | `Task<CutoutReport> StartCutoutAsync(Guid id, ReadOnlyMemory<byte> picture, CutoutRequest request, CancellationToken cancellationToken = default)` | Asks for a cutout and answers at once; the same id with the same request and picture answers with the cutout already there. |
 | `Task<CutoutReport?> FindCutoutAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default)` | Where a cutout stands; null when the server does not know it. |
@@ -68,7 +68,7 @@ Connection settings bound from the "Imagery" configuration section.
 | Member | Summary |
 | --- | --- |
 | `ImageryOptions()` |  |
-| `TimeSpan Patience { get; set; }` | How long `DrawAsync` keeps asking a server that stopped answering before it gives up. |
+| `TimeSpan Patience { get; set; }` | How long drawing, cutting out, installing and reading a file keep asking a server that stopped answering, from its first silence, before they give up. |
 | `TimeSpan Timeout { get; set; }` | Timeout of one HTTP call. |
 | `const string SectionName` | Name of the configuration section the options are bound from. |
 | `string Address { get; set; }` | Address of the server, such as "http://mini:11540". |
@@ -361,3 +361,4 @@ What a model is for.
 | `const ModelPurpose Boxes` | It finds the things inside boxes of a picture. |
 | `const ModelPurpose Drawing` | It draws a picture from words. |
 | `const ModelPurpose Subject` | It finds the subject of a picture, to cut it out of the background. |
+| `const ModelPurpose Unknown` | Something this client was not built with: the server is newer. |

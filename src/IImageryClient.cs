@@ -31,6 +31,7 @@ public interface IImageryClient
     Task<DrawingReport?> FindDrawingAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default);
 
     /// <summary>The bytes of a picture; null when there is no such drawing or picture.</summary>
+    /// <remarks>Waits out a server that stops answering for up to <see cref="ImageryOptions.Patience"/>.</remarks>
     /// <param name="id">The drawing.</param>
     /// <param name="number">The picture's number within it, from 1.</param>
     /// <param name="form">The PNG as drawn, or a small JPEG.</param>
@@ -61,6 +62,7 @@ public interface IImageryClient
     Task<CutoutReport?> FindCutoutAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default);
 
     /// <summary>The bytes of a silhouette; null when there is no such cutout or silhouette.</summary>
+    /// <remarks>Waits out a server that stops answering for up to <see cref="ImageryOptions.Patience"/>.</remarks>
     /// <param name="id">The cutout.</param>
     /// <param name="number">The silhouette's number within it, from 1.</param>
     /// <param name="form">The thing on transparency, its mask, or a small JPEG.</param>

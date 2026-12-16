@@ -58,11 +58,17 @@ await imagery.TryRemoveCutoutAsync(report.Id, cancellationToken);
   grey mask, or a small JPEG. `Silhouette.Number` is the number of its box; a box with nothing in it has no silhouette.
   `Coverage` says how much of the box is filled, so a caller decides what is too little.
 - **Pictures are kept for a limited time**, until `KeptUntil` of the report. Read them, then remove the work.
-- **`DrawAsync` and `CutOutAsync` wait out a server that goes down under them** for `ImageryOptions.Patience`, a minute unless set; cancelling it
-  removes the work from the server.
+- **`DrawAsync` and `CutOutAsync` wait out a server that goes down under them** for `ImageryOptions.Patience`, a minute from its first
+  silence unless set, and the first call is waited out too: a server that is off is reported once the patience is over. Cancelling them
+  removes the work from the server; after a failure it stays there, so work whose id you kept can still be found. `ReadPictureAsync`,
+  `ReadSilhouetteAsync` and `InstallModelAsync` wait in the same way, and every silence is logged once when it begins and once when it ends.
+- **No standard resilience handler.** The server holds a question for up to 50 seconds, and `AddStandardResilienceHandler` ends a try
+  after 10. `DrawAsync`, `CutOutAsync` and `InstallModelAsync` ask again by themselves; a handler of your own has to let one try last as
+  long as `ImageryOptions.Timeout`.
 - **Models come and go.** `GetModelsAsync` says what each is for, which are installed, what each takes and who uses it. With a key that may
   manage models, `InstallModelAsync` downloads one and `TryRemoveModelAsync` deletes it; a model others still use is
-  refused with `RefusalTypes.InUse` and their names, unless `evenIfUsed` is set.
+  refused with `RefusalTypes.InUse` and their names, unless `evenIfUsed` is set. A model for something this version of the library does
+  not know yet has the purpose `ModelPurpose.Unknown`.
 
 The public API: [docs/reference](docs/reference). Built on [Snail.Sdk](https://github.com/orldev/Snail.Sdk): the rules,
 the public API kept in `src/PublicAPI.*.txt`, validation against the last release, the shared workflows.

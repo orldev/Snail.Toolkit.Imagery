@@ -10,7 +10,8 @@ namespace Snail.Toolkit.Imagery;
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     PropertyNameCaseInsensitive = true,
     RespectNullableAnnotations = true,
-    RespectRequiredConstructorParameters = true)]
+    RespectRequiredConstructorParameters = true,
+    Converters = [typeof(WordConverter<DrawingState>), typeof(WordConverter<CutoutState>), typeof(WordConverter<Urgency>), typeof(PurposeConverter)])]
 [JsonSerializable(typeof(DrawingRequest))]
 [JsonSerializable(typeof(DrawingReport))]
 [JsonSerializable(typeof(CutoutRequest))]

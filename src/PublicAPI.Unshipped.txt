@@ -180,7 +180,7 @@ Snail.Toolkit.Imagery.ImageryClient.FindDrawingAsync(System.Guid id, System.Time
 Snail.Toolkit.Imagery.ImageryClient.FindModelAsync(string! name, System.TimeSpan wait = default(System.TimeSpan), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel?>!
 Snail.Toolkit.Imagery.ImageryClient.GetModelsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Snail.Toolkit.Imagery.Models.ImageryModel!>!>!
 Snail.Toolkit.Imagery.ImageryClient.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.ImageryStatus!>!
-Snail.Toolkit.Imagery.ImageryClient.ImageryClient(System.Net.Http.HttpClient! http, Microsoft.Extensions.Options.IOptions<Snail.Toolkit.Imagery.ImageryOptions!>! options, System.TimeProvider? time = null) -> void
+Snail.Toolkit.Imagery.ImageryClient.ImageryClient(System.Net.Http.HttpClient! http, Microsoft.Extensions.Options.IOptions<Snail.Toolkit.Imagery.ImageryOptions!>! options, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<Snail.Toolkit.Imagery.ImageryClient!>? logger = null) -> void
 Snail.Toolkit.Imagery.ImageryClient.InstallModelAsync(string! name, System.IProgress<Snail.Toolkit.Imagery.Models.ImageryModel!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Models.ImageryModel!>!
 Snail.Toolkit.Imagery.ImageryClient.ReadPictureAsync(System.Guid id, int number, Snail.Toolkit.Imagery.Drawings.PictureForm form = Snail.Toolkit.Imagery.Drawings.PictureForm.Original, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]?>!
 Snail.Toolkit.Imagery.ImageryClient.ReadSilhouetteAsync(System.Guid id, int number, Snail.Toolkit.Imagery.Cutouts.SilhouetteForm form = Snail.Toolkit.Imagery.Cutouts.SilhouetteForm.Cutout, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]?>!
@@ -275,6 +275,7 @@ Snail.Toolkit.Imagery.Models.ModelPurpose
 Snail.Toolkit.Imagery.Models.ModelPurpose.Boxes = 2 -> Snail.Toolkit.Imagery.Models.ModelPurpose
 Snail.Toolkit.Imagery.Models.ModelPurpose.Drawing = 0 -> Snail.Toolkit.Imagery.Models.ModelPurpose
 Snail.Toolkit.Imagery.Models.ModelPurpose.Subject = 1 -> Snail.Toolkit.Imagery.Models.ModelPurpose
+Snail.Toolkit.Imagery.Models.ModelPurpose.Unknown = 3 -> Snail.Toolkit.Imagery.Models.ModelPurpose
 Snail.Toolkit.Imagery.RefusalTypes
 Snail.Toolkit.Imagery.Urgency
 Snail.Toolkit.Imagery.Urgency.High = 2 -> Snail.Toolkit.Imagery.Urgency

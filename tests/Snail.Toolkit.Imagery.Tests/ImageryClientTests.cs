@@ -283,6 +283,18 @@ public sealed class ImageryClientTests
         Assert.Equal(RefusalTypes.NotFound, refused.Refusal.Type);
     }
 
+    /// <summary>A full disk answers with a status of 507, which is no outage: asking for the whole patience would only delay the answer.</summary>
+    [Fact]
+    public async Task InstallModel_WithoutRoomForIt_SaysSoAtOnce()
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.InsufficientStorage, """{"error":"The disk is full.","hint":null,"type":"noSpace"}"""));
+
+        ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().InstallModelAsync("z"));
+
+        Assert.Equal(RefusalTypes.NoSpace, refused.Refusal.Type);
+        Assert.Single(server.Requests);
+    }
+
     [Theory]
     [InlineData(false, "/models/z")]
     [InlineData(true, "/models/z?evenIfUsed=true")]
