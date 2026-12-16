@@ -30,6 +30,20 @@ internal static class Reports
         }
         """;
 
+    /// <summary>Of two pictures, the second of which cannot be read.</summary>
+    public static string OfEmbeddings() =>
+        """
+        {
+          "model": "m", "revision": "r1", "engine": "onnx 1", "dimensions": 3,
+          "embeddings": [
+            {"number":1,"vector":[0.6,-0.8,1.1754944E-38],"failure":null},
+            {"number":2,"vector":[],"failure":{"error":"it is no picture","hint":null,"type":"arguments"}}
+          ]
+        }
+        """;
+
+    public static string OfRefusal(string type) => $$"""{"error":"it cannot be done","hint":null,"type":"{{type}}"}""";
+
     public static string OfInstalledModel(string purpose = "drawing") =>
         $$"""{"name":"z","title":"Z","purpose":"{{purpose}}","license":"MIT","isInstalled":true,"isDefault":false,"bytes":10,"revision":"r1"}""";
 

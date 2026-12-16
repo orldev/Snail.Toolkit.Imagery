@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Snail.Toolkit.Imagery.Cutouts;
 using Snail.Toolkit.Imagery.Drawings;
+using Snail.Toolkit.Imagery.Embeddings;
 using Snail.Toolkit.Imagery.Enlargements;
 using Snail.Toolkit.Imagery.Models;
 
@@ -29,6 +30,7 @@ public sealed class ImageryClient : IImageryClient
         Drawings = new RemoteDrawings(_server);
         Cutouts = new RemoteCutouts(_server);
         Enlargements = new RemoteEnlargements(_server);
+        Embeddings = new RemoteEmbeddings(_server);
         Models = new RemoteModels(_server);
     }
 
@@ -40,6 +42,9 @@ public sealed class ImageryClient : IImageryClient
 
     /// <inheritdoc/>
     public IEnlargements Enlargements { get; }
+
+    /// <inheritdoc/>
+    public IEmbeddings Embeddings { get; }
 
     /// <inheritdoc/>
     public IModels Models { get; }

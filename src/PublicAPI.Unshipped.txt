@@ -162,6 +162,48 @@ Snail.Toolkit.Imagery.Drawings.IDrawings.ReadPictureAsync(System.Guid id, int nu
 Snail.Toolkit.Imagery.Drawings.IDrawings.StartAsync(System.Guid id, Snail.Toolkit.Imagery.Drawings.DrawingRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport!>!
 Snail.Toolkit.Imagery.Drawings.IDrawings.StartEditingAsync(System.Guid id, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>! photos, Snail.Toolkit.Imagery.Drawings.DrawingRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Drawings.DrawingReport!>!
 Snail.Toolkit.Imagery.Drawings.IDrawings.TryRemoveAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Snail.Toolkit.Imagery.Embeddings.Embedding
+Snail.Toolkit.Imagery.Embeddings.Embedding.<Clone>$() -> Snail.Toolkit.Imagery.Embeddings.Embedding!
+Snail.Toolkit.Imagery.Embeddings.Embedding.Embedding() -> void
+Snail.Toolkit.Imagery.Embeddings.Embedding.Equals(Snail.Toolkit.Imagery.Embeddings.Embedding? other) -> bool
+Snail.Toolkit.Imagery.Embeddings.Embedding.Failure.get -> Snail.Toolkit.Imagery.ImageryRefusal?
+Snail.Toolkit.Imagery.Embeddings.Embedding.Failure.init -> void
+Snail.Toolkit.Imagery.Embeddings.Embedding.Number.get -> int
+Snail.Toolkit.Imagery.Embeddings.Embedding.Number.init -> void
+Snail.Toolkit.Imagery.Embeddings.Embedding.Vector.get -> System.ReadOnlyMemory<float>
+Snail.Toolkit.Imagery.Embeddings.Embedding.Vector.set -> void
+Snail.Toolkit.Imagery.Embeddings.EmbeddingLimits
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.<Clone>$() -> Snail.Toolkit.Imagery.Embeddings.EmbeddingReport!
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.Dimensions.get -> int
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.Dimensions.init -> void
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.EmbeddingReport() -> void
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.Embeddings.get -> System.Collections.Generic.IReadOnlyList<Snail.Toolkit.Imagery.Embeddings.Embedding!>!
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.Embeddings.set -> void
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.Engine.get -> string!
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.Engine.init -> void
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.Equals(Snail.Toolkit.Imagery.Embeddings.EmbeddingReport? other) -> bool
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.Model.get -> string!
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.Model.init -> void
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.Revision.get -> string!
+Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.Revision.init -> void
+Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest
+Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest.<Clone>$() -> Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest!
+Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest.EmbeddingRequest() -> void
+Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest.Equals(Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest? other) -> bool
+Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest.Model.get -> string?
+Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest.Model.init -> void
+Snail.Toolkit.Imagery.Embeddings.IEmbeddings
+Snail.Toolkit.Imagery.Embeddings.IEmbeddings.EmbedAsync(System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>! pictures, Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest? request = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Embeddings.EmbeddingReport!>!
+Snail.Toolkit.Imagery.Embeddings.IEmbeddings.EmbedTextAsync(Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.Embeddings.EmbeddingReport!>!
+Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest
+Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest.<Clone>$() -> Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest!
+Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest.Equals(Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest? other) -> bool
+Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest.Model.get -> string?
+Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest.Model.init -> void
+Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest.TextEmbeddingRequest() -> void
+Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest.Texts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest.Texts.init -> void
 Snail.Toolkit.Imagery.Enlargements.EnlargementLimits
 Snail.Toolkit.Imagery.Enlargements.EnlargementReport
 Snail.Toolkit.Imagery.Enlargements.EnlargementReport.<Clone>$() -> Snail.Toolkit.Imagery.Enlargements.EnlargementReport!
@@ -223,12 +265,14 @@ Snail.Toolkit.Imagery.Extensions.ServiceCollectionExtensions.extension(Microsoft
 Snail.Toolkit.Imagery.IImageryClient
 Snail.Toolkit.Imagery.IImageryClient.Cutouts.get -> Snail.Toolkit.Imagery.Cutouts.ICutouts!
 Snail.Toolkit.Imagery.IImageryClient.Drawings.get -> Snail.Toolkit.Imagery.Drawings.IDrawings!
+Snail.Toolkit.Imagery.IImageryClient.Embeddings.get -> Snail.Toolkit.Imagery.Embeddings.IEmbeddings!
 Snail.Toolkit.Imagery.IImageryClient.Enlargements.get -> Snail.Toolkit.Imagery.Enlargements.IEnlargements!
 Snail.Toolkit.Imagery.IImageryClient.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.ImageryStatus!>!
 Snail.Toolkit.Imagery.IImageryClient.Models.get -> Snail.Toolkit.Imagery.Models.IModels!
 Snail.Toolkit.Imagery.ImageryClient
 Snail.Toolkit.Imagery.ImageryClient.Cutouts.get -> Snail.Toolkit.Imagery.Cutouts.ICutouts!
 Snail.Toolkit.Imagery.ImageryClient.Drawings.get -> Snail.Toolkit.Imagery.Drawings.IDrawings!
+Snail.Toolkit.Imagery.ImageryClient.Embeddings.get -> Snail.Toolkit.Imagery.Embeddings.IEmbeddings!
 Snail.Toolkit.Imagery.ImageryClient.Enlargements.get -> Snail.Toolkit.Imagery.Enlargements.IEnlargements!
 Snail.Toolkit.Imagery.ImageryClient.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Snail.Toolkit.Imagery.ImageryStatus!>!
 Snail.Toolkit.Imagery.ImageryClient.ImageryClient(System.Net.Http.HttpClient! http, Microsoft.Extensions.Options.IOptions<Snail.Toolkit.Imagery.ImageryOptions!>! options, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<Snail.Toolkit.Imagery.ImageryClient!>? logger = null) -> void
@@ -325,6 +369,7 @@ Snail.Toolkit.Imagery.Models.ModelPurpose
 Snail.Toolkit.Imagery.Models.ModelPurpose.Boxes = 2 -> Snail.Toolkit.Imagery.Models.ModelPurpose
 Snail.Toolkit.Imagery.Models.ModelPurpose.Drawing = 0 -> Snail.Toolkit.Imagery.Models.ModelPurpose
 Snail.Toolkit.Imagery.Models.ModelPurpose.Editing = 3 -> Snail.Toolkit.Imagery.Models.ModelPurpose
+Snail.Toolkit.Imagery.Models.ModelPurpose.Embedding = 6 -> Snail.Toolkit.Imagery.Models.ModelPurpose
 Snail.Toolkit.Imagery.Models.ModelPurpose.Enlarging = 4 -> Snail.Toolkit.Imagery.Models.ModelPurpose
 Snail.Toolkit.Imagery.Models.ModelPurpose.Subject = 1 -> Snail.Toolkit.Imagery.Models.ModelPurpose
 Snail.Toolkit.Imagery.Models.ModelPurpose.Unknown = 5 -> Snail.Toolkit.Imagery.Models.ModelPurpose
@@ -345,6 +390,10 @@ const Snail.Toolkit.Imagery.Drawings.DrawingLimits.MostSide = 2048 -> int
 const Snail.Toolkit.Imagery.Drawings.DrawingLimits.MostSteps = 50 -> int
 const Snail.Toolkit.Imagery.Drawings.DrawingLimits.SideStep = 16 -> int
 const Snail.Toolkit.Imagery.Drawings.DrawingLimits.UsualSide = 1024 -> int
+const Snail.Toolkit.Imagery.Embeddings.EmbeddingLimits.MostBytes = 50000000 -> int
+const Snail.Toolkit.Imagery.Embeddings.EmbeddingLimits.MostPictures = 64 -> int
+const Snail.Toolkit.Imagery.Embeddings.EmbeddingLimits.MostTextLength = 1000 -> int
+const Snail.Toolkit.Imagery.Embeddings.EmbeddingLimits.MostTexts = 64 -> int
 const Snail.Toolkit.Imagery.Enlargements.EnlargementLimits.LeastScale = 2 -> int
 const Snail.Toolkit.Imagery.Enlargements.EnlargementLimits.MostPixels = 16777216 -> int
 const Snail.Toolkit.Imagery.Enlargements.EnlargementLimits.MostScale = 4 -> int
@@ -353,6 +402,7 @@ const Snail.Toolkit.Imagery.ImageryLimits.MostPictureBytes = 50000000 -> int
 const Snail.Toolkit.Imagery.ImageryLimits.MostPicturePixels = 50000000 -> int
 const Snail.Toolkit.Imagery.ImageryOptions.SectionName = "Imagery" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.Arguments = "arguments" -> string!
+const Snail.Toolkit.Imagery.RefusalTypes.Busy = "busy" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.Conflict = "conflict" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.Engine = "engine" -> string!
 const Snail.Toolkit.Imagery.RefusalTypes.Forbidden = "forbidden" -> string!
@@ -386,6 +436,18 @@ override Snail.Toolkit.Imagery.Drawings.DrawingRequest.ToString() -> string!
 override Snail.Toolkit.Imagery.Drawings.DrawnPicture.Equals(object? obj) -> bool
 override Snail.Toolkit.Imagery.Drawings.DrawnPicture.GetHashCode() -> int
 override Snail.Toolkit.Imagery.Drawings.DrawnPicture.ToString() -> string!
+override Snail.Toolkit.Imagery.Embeddings.Embedding.Equals(object? obj) -> bool
+override Snail.Toolkit.Imagery.Embeddings.Embedding.GetHashCode() -> int
+override Snail.Toolkit.Imagery.Embeddings.Embedding.ToString() -> string!
+override Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.Equals(object? obj) -> bool
+override Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.GetHashCode() -> int
+override Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.ToString() -> string!
+override Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest.Equals(object? obj) -> bool
+override Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest.GetHashCode() -> int
+override Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest.ToString() -> string!
+override Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest.Equals(object? obj) -> bool
+override Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest.GetHashCode() -> int
+override Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest.ToString() -> string!
 override Snail.Toolkit.Imagery.Enlargements.EnlargementReport.Equals(object? obj) -> bool
 override Snail.Toolkit.Imagery.Enlargements.EnlargementReport.GetHashCode() -> int
 override Snail.Toolkit.Imagery.Enlargements.EnlargementReport.ToString() -> string!
@@ -418,6 +480,14 @@ static Snail.Toolkit.Imagery.Drawings.DrawingRequest.operator !=(Snail.Toolkit.I
 static Snail.Toolkit.Imagery.Drawings.DrawingRequest.operator ==(Snail.Toolkit.Imagery.Drawings.DrawingRequest? left, Snail.Toolkit.Imagery.Drawings.DrawingRequest? right) -> bool
 static Snail.Toolkit.Imagery.Drawings.DrawnPicture.operator !=(Snail.Toolkit.Imagery.Drawings.DrawnPicture? left, Snail.Toolkit.Imagery.Drawings.DrawnPicture? right) -> bool
 static Snail.Toolkit.Imagery.Drawings.DrawnPicture.operator ==(Snail.Toolkit.Imagery.Drawings.DrawnPicture? left, Snail.Toolkit.Imagery.Drawings.DrawnPicture? right) -> bool
+static Snail.Toolkit.Imagery.Embeddings.Embedding.operator !=(Snail.Toolkit.Imagery.Embeddings.Embedding? left, Snail.Toolkit.Imagery.Embeddings.Embedding? right) -> bool
+static Snail.Toolkit.Imagery.Embeddings.Embedding.operator ==(Snail.Toolkit.Imagery.Embeddings.Embedding? left, Snail.Toolkit.Imagery.Embeddings.Embedding? right) -> bool
+static Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.operator !=(Snail.Toolkit.Imagery.Embeddings.EmbeddingReport? left, Snail.Toolkit.Imagery.Embeddings.EmbeddingReport? right) -> bool
+static Snail.Toolkit.Imagery.Embeddings.EmbeddingReport.operator ==(Snail.Toolkit.Imagery.Embeddings.EmbeddingReport? left, Snail.Toolkit.Imagery.Embeddings.EmbeddingReport? right) -> bool
+static Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest.operator !=(Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest? left, Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest? right) -> bool
+static Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest.operator ==(Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest? left, Snail.Toolkit.Imagery.Embeddings.EmbeddingRequest? right) -> bool
+static Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest.operator !=(Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest? left, Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest? right) -> bool
+static Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest.operator ==(Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest? left, Snail.Toolkit.Imagery.Embeddings.TextEmbeddingRequest? right) -> bool
 static Snail.Toolkit.Imagery.Enlargements.EnlargementReport.operator !=(Snail.Toolkit.Imagery.Enlargements.EnlargementReport? left, Snail.Toolkit.Imagery.Enlargements.EnlargementReport? right) -> bool
 static Snail.Toolkit.Imagery.Enlargements.EnlargementReport.operator ==(Snail.Toolkit.Imagery.Enlargements.EnlargementReport? left, Snail.Toolkit.Imagery.Enlargements.EnlargementReport? right) -> bool
 static Snail.Toolkit.Imagery.Enlargements.EnlargementRequest.operator !=(Snail.Toolkit.Imagery.Enlargements.EnlargementRequest? left, Snail.Toolkit.Imagery.Enlargements.EnlargementRequest? right) -> bool

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Snail.Toolkit.Imagery.Cutouts;
 using Snail.Toolkit.Imagery.Drawings;
+using Snail.Toolkit.Imagery.Embeddings;
 using Snail.Toolkit.Imagery.Enlargements;
 using Snail.Toolkit.Imagery.Models;
 
@@ -28,6 +29,9 @@ namespace Snail.Toolkit.Imagery;
 [JsonSerializable(typeof(CutoutReport))]
 [JsonSerializable(typeof(EnlargementRequest))]
 [JsonSerializable(typeof(EnlargementReport))]
+[JsonSerializable(typeof(EmbeddingRequest))]
+[JsonSerializable(typeof(TextEmbeddingRequest))]
+[JsonSerializable(typeof(EmbeddingReport))]
 [JsonSerializable(typeof(IReadOnlyList<ImageryModel>))]
 [JsonSerializable(typeof(ImageryModel))]
 [JsonSerializable(typeof(ImageryStatus))]

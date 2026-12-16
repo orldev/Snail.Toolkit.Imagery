@@ -1,7 +1,7 @@
 # Snail.Toolkit.Imagery
 
 Typed client of Snail Imagery, the picture server: draws from words, draws from photos, cuts things out of pictures,
-makes pictures larger, waits for the work and reads what came of it. The server runs the models on a Mac of your own; it lives in
+makes pictures larger, turns them and words about them into vectors, waits for the work and reads what came of it. The server runs the models on a Mac of your own; it lives in
 [Snail.MCP.Imagery](https://github.com/orldev/Snail.MCP.Imagery).
 
 ```csharp
@@ -62,7 +62,26 @@ byte[]? larger = await imagery.Enlargements.ReadPictureAsync(report.Id, cancella
 await imagery.Enlargements.TryRemoveAsync(report.Id, cancellationToken);
 ```
 
-The client has a part for each kind of work: `Drawings`, `Cutouts`, `Enlargements`, and `Models` for what does it. Each can be handed on alone:
+Embedding turns a batch of up to 64 pictures into vectors, near each other when the pictures are alike:
+
+```csharp
+EmbeddingReport report = await imagery.Embeddings.EmbedAsync(pictures, cancellationToken: cancellationToken);
+
+foreach (Embedding embedding in report.Embeddings)
+{
+    if (embedding.Failure is null)
+        Keep(files[embedding.Number - 1], embedding.Vector, report.Model, report.Revision);
+}
+```
+
+Words become vectors that lie near the pictures they describe, so a text finds pictures:
+
+```csharp
+TextEmbeddingRequest words = new() { Texts = ["a red dress on a white wall"], Model = report.Model };
+EmbeddingReport asked = await imagery.Embeddings.EmbedTextAsync(words, cancellationToken);
+```
+
+The client has a part for each kind of work: `Drawings`, `Cutouts`, `Enlargements`, `Embeddings`, and `Models` for what does it. Each can be handed on alone:
 a class that only cuts takes an `ICutouts`.
 
 ## What to know
@@ -82,13 +101,20 @@ a class that only cuts takes an `ICutouts`.
   `Coverage` says how much of the box is filled, so a caller decides what is too little.
 - **What an enlargement gives.** The same picture with sharper edges and surfaces, at most `EnlargementLimits.MostPixels` of it. What the small picture does not
   show is made up: lettering too small to read becomes other letters. What was transparent comes back on white. A megapixel of the result takes about 12 seconds.
+- **What an embedding gives.** A vector of length 1 for each picture, so the sum of the products of two is the cosine between them.
+  Only vectors of the same `Model` and `Revision` compare: keep both with the vectors, and name the model in the request. A picture that
+  cannot be read has its own `Failure` and does not stop the others.
+- **A text and a picture are never as close as two pictures.** The right text gives a low cosine as well, only a higher one than the wrong text: take the
+  nearest pictures, and do not hold texts to a bound found for pictures. Say what a picture shows; any language will do.
+- **Embedding does not stand in line** and leaves nothing on the server to remove. While the server has no room for it, such as during a drawing
+  from photos, `EmbedAsync` and `EmbedTextAsync` ask again for as long as it takes, minutes at times: give it a token that ends when you no longer wait.
 - **Pictures are kept for a limited time**, until `KeptUntil` of the report. Read them, then remove the work.
 - **`DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` wait out a server that goes down under them** for `ImageryOptions.Patience`, a minute from its first
   silence unless set, and the first call is waited out too: a server that is off is reported once the patience is over. Cancelling them
   removes the work from the server; after a failure it stays there, so work whose id you kept can still be found. `ReadPictureAsync`,
-  `ReadSilhouetteAsync` and `Models.InstallAsync` wait in the same way, and every silence is logged once when it begins and once when it ends.
+  `ReadSilhouetteAsync`, `EmbedAsync`, `EmbedTextAsync` and `Models.InstallAsync` wait in the same way, and every silence is logged once when it begins and once when it ends.
 - **No standard resilience handler.** The server holds a question for up to 50 seconds, and `AddStandardResilienceHandler` ends a try
-  after 10. `DrawAsync`, `EditAsync`, `CutOutAsync`, `EnlargeAsync` and `Models.InstallAsync` ask again by themselves; a handler of your own has to let one try last as
+  after 10. `DrawAsync`, `EditAsync`, `CutOutAsync`, `EnlargeAsync`, `EmbedAsync`, `EmbedTextAsync` and `Models.InstallAsync` ask again by themselves; a handler of your own has to let one try last as
   long as `ImageryOptions.Timeout`.
 - **Models come and go.** `Models.GetAllAsync` says what each is for, which are installed, what each takes and who uses it. With a key that may
   manage models, `Models.InstallAsync` downloads one and `Models.TryRemoveAsync` deletes it; a model others still use is

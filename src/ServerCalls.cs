@@ -17,7 +17,7 @@ internal sealed class ServerCalls(HttpClient http, Patience patience) : TypedHtt
 
     private static readonly TimeSpan RemovalTimeout = TimeSpan.FromSeconds(5);
 
-    /// <summary>The answer to <paramref name="ask"/>, which is asked again while the server is silent.</summary>
+    /// <summary>The answer to <paramref name="ask"/>, which is asked again while the server is silent or busy.</summary>
     public Task<T> PatientlyAsync<T>(Func<Task<T>> ask, CancellationToken cancellationToken) => patience.AskAsync(ask, cancellationToken);
 
     /// <summary>What is at <paramref name="address"/>.</summary>
@@ -63,6 +63,16 @@ internal sealed class ServerCalls(HttpClient http, Patience patience) : TypedHtt
     public Task<T> PutAsync<T>(string address, HttpContent body, JsonTypeInfo<T> shape, CancellationToken cancellationToken)
         where T : class =>
         ReadAsync(Put(address).Content(body), shape, cancellationToken);
+
+    /// <summary>Asks, as JSON, for an answer that leaves nothing on the server.</summary>
+    public Task<T> PostAsync<TRequest, T>(string address, TRequest request, JsonTypeInfo<TRequest> requestShape, JsonTypeInfo<T> shape, CancellationToken cancellationToken)
+        where T : class =>
+        ReadAsync(Post(address).AsJson(request, requestShape), shape, cancellationToken);
+
+    /// <summary>Asks for an answer about files that leaves nothing on the server.</summary>
+    public Task<T> PostAsync<T>(string address, HttpContent body, JsonTypeInfo<T> shape, CancellationToken cancellationToken)
+        where T : class =>
+        ReadAsync(Post(address).Content(body), shape, cancellationToken);
 
     /// <summary>Removes what is at <paramref name="address"/>; false when there is nothing.</summary>
     public Task<bool> TryRemoveAsync(string address, CancellationToken cancellationToken) => TryRemoveAsync(Delete(address), cancellationToken);

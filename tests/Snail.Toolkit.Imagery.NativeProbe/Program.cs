@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Snail.Toolkit.Imagery;
 using Snail.Toolkit.Imagery.Cutouts;
 using Snail.Toolkit.Imagery.Drawings;
+using Snail.Toolkit.Imagery.Embeddings;
 using Snail.Toolkit.Imagery.Enlargements;
 using Snail.Toolkit.Imagery.Extensions;
 using Snail.Toolkit.Imagery.Models;
@@ -40,19 +41,29 @@ string sentEditing = answers.Sent;
 EnlargementReport enlargement = await imagery.Enlargements.EnlargeAsync(new byte[] { 1, 2, 3 }, new EnlargementRequest { Scale = 3 });
 
 string sentEnlargement = answers.Sent;
+EmbeddingReport embedded = await imagery.Embeddings.EmbedAsync([new byte[] { 1, 2, 3 }, new byte[] { 4 }], new EmbeddingRequest { Model = "v" });
+
+string sentEmbedding = answers.Sent;
+EmbeddingReport described = await imagery.Embeddings.EmbedTextAsync(new TextEmbeddingRequest { Texts = ["a lemon"] });
+
+string sentText = answers.Sent;
 IReadOnlyList<ImageryModel> models = await imagery.Models.GetAllAsync();
 
 bool isWritten = sentDrawing.Contains("\"urgency\":\"high\"", StringComparison.Ordinal)
     && sentDrawing.Contains("\"seeds\":[7]", StringComparison.Ordinal)
     && sentCutout.Contains("\"left\":0.1", StringComparison.Ordinal)
     && sentEditing.Contains("name=photo", StringComparison.Ordinal)
-    && sentEnlargement.Contains("\"scale\":3", StringComparison.Ordinal);
+    && sentEnlargement.Contains("\"scale\":3", StringComparison.Ordinal)
+    && sentEmbedding.Contains("\"model\":\"v\"", StringComparison.Ordinal)
+    && sentText == """{"texts":["a lemon"]}""";
 bool isRead = report is { State: DrawingState.Drawn, Pictures: [{ Seed: 7 }] }
     && picture is { Length: > 0 }
     && !isRemoved
     && cutout is { State: CutoutState.Cut, Silhouettes: [{ Coverage: 0.5 }] }
     && edited is { State: DrawingState.Drawn }
     && enlargement is { State: EnlargementState.Enlarged, Width: 48 }
+    && embedded is { Dimensions: 2, Embeddings: [{ Vector.Length: 2, Failure: null }, { Vector.IsEmpty: true, Failure.Type: RefusalTypes.Arguments }] }
+    && described is { Embeddings.Count: 2 }
     && models is [{ Purpose: ModelPurpose.Editing }, { Purpose: ModelPurpose.Unknown }];
 
 Console.WriteLine($"written: {isWritten}, read: {isRead}");
@@ -70,6 +81,9 @@ internal sealed class Answers : HttpMessageHandler
 
     private const string Enlarged =
         """{"id":"0193b1f0-0000-7000-8000-000000000001","state":"enlarged","model":"m","urgency":"normal","width":48,"height":48,"askedAt":"2026-12-16T10:00:00Z"}""";
+
+    private const string Embedded =
+        """{"model":"v","revision":"r","engine":"e","dimensions":2,"embeddings":[{"number":1,"vector":[0.6,0.8],"failure":null},{"number":2,"vector":[],"failure":{"error":"no picture","hint":null,"type":"arguments"}}]}""";
 
     private const string Models =
         """
@@ -94,6 +108,7 @@ internal sealed class Answers : HttpMessageHandler
             "models" => Models,
             "cutouts/" => Cut,
             "enlargements/" => Enlarged,
+            "embeddings" => Embedded,
             _ => Drawn
         };
 

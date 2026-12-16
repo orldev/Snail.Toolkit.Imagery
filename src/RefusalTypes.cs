@@ -30,7 +30,11 @@ public static class RefusalTypes
     /// <summary>The client has as much unfinished work as it may.</summary>
     public const string TooMany = "tooMany";
 
-    /// <summary>The program that draws, cuts out, enlarges, downloads or removes ended with an error.</summary>
+    /// <summary>The server is busy with other work and kept nothing of this call.</summary>
+    /// <remarks><see cref="Embeddings.IEmbeddings.EmbedAsync"/> asks again by itself, so its caller does not meet it.</remarks>
+    public const string Busy = "busy";
+
+    /// <summary>The program that draws, cuts out, enlarges, embeds, downloads or removes ended with an error.</summary>
     public const string Engine = "engine";
 
     /// <summary>The work took longer than the server allows.</summary>

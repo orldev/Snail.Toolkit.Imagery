@@ -1,11 +1,12 @@
 using Snail.Toolkit.Imagery.Cutouts;
 using Snail.Toolkit.Imagery.Drawings;
+using Snail.Toolkit.Imagery.Embeddings;
 using Snail.Toolkit.Imagery.Enlargements;
 using Snail.Toolkit.Imagery.Models;
 
 namespace Snail.Toolkit.Imagery;
 
-/// <summary>The picture server: its drawings, cutouts and enlargements, its models and its state.</summary>
+/// <summary>The picture server: its drawings, cutouts, enlargements and embeddings, its models and its state.</summary>
 /// <remarks>
 /// A refusal is an <see cref="ImageryException"/>. The client picks the id of a piece of work, so asking again after a
 /// lost answer finds the first one instead of starting a second.
@@ -20,6 +21,9 @@ public interface IImageryClient
 
     /// <summary>Pictures made larger.</summary>
     IEnlargements Enlargements { get; }
+
+    /// <summary>Pictures turned into vectors, to compare them and search among them.</summary>
+    IEmbeddings Embeddings { get; }
 
     /// <summary>The models that do the work.</summary>
     IModels Models { get; }

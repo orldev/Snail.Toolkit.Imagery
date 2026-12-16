@@ -28,5 +28,9 @@ public enum ModelPurpose
 
     /// <summary>Something this client was not built with: the server is newer.</summary>
     [JsonStringEnumMemberName("unknown")]
-    Unknown = 5
+    Unknown = 5,
+
+    /// <summary>It turns a picture into a vector that is near those of pictures like it.</summary>
+    [JsonStringEnumMemberName("embedding")]
+    Embedding = 6
 }

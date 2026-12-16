@@ -32,6 +32,9 @@ internal static class Refusals
     public static bool IsOutage(ImageryException refused) =>
         refused.StatusCode >= HttpStatusCode.InternalServerError && string.Equals(refused.Refusal.Type, RefusalTypes.Internal, StringComparison.Ordinal);
 
+    /// <summary>Whether the server has no room for the work at this moment and will have it later.</summary>
+    public static bool IsBusy(ImageryException refused) => string.Equals(refused.Refusal.Type, RefusalTypes.Busy, StringComparison.Ordinal);
+
     private static ImageryRefusal? RefusalIn(string? body)
     {
         if (string.IsNullOrWhiteSpace(body))

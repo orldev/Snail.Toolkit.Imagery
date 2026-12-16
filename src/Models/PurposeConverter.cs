@@ -17,6 +17,8 @@ internal sealed class PurposeConverter : JsonConverter<ModelPurpose>
 
     private const string Enlarging = "enlarging";
 
+    private const string Embedding = "embedding";
+
     /// <inheritdoc/>
     public override ModelPurpose Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
@@ -30,6 +32,7 @@ internal sealed class PurposeConverter : JsonConverter<ModelPurpose>
             Boxes => ModelPurpose.Boxes,
             Editing => ModelPurpose.Editing,
             Enlarging => ModelPurpose.Enlarging,
+            Embedding => ModelPurpose.Embedding,
             _ => ModelPurpose.Unknown
         };
     }
@@ -43,6 +46,7 @@ internal sealed class PurposeConverter : JsonConverter<ModelPurpose>
             ModelPurpose.Boxes => Boxes,
             ModelPurpose.Editing => Editing,
             ModelPurpose.Enlarging => Enlarging,
+            ModelPurpose.Embedding => Embedding,
             _ => "unknown"
         });
 }
