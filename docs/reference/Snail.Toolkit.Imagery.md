@@ -13,8 +13,10 @@ The picture server: asks for drawings and cutouts, follows them and reads what c
 | `Task<CutoutReport> CutOutAsync(ReadOnlyMemory<byte> picture, CutoutRequest? request = null, IProgress<CutoutReport>? progress = null, CancellationToken cancellationToken = default)` | Cuts the subject out of a picture, or the things inside boxes, and waits for the end, whether it ends with silhouettes or with `Failure`. |
 | `Task<CutoutReport> StartCutoutAsync(Guid id, ReadOnlyMemory<byte> picture, CutoutRequest request, CancellationToken cancellationToken = default)` | Asks for a cutout and answers at once; the same id with the same request and picture answers with the cutout already there. |
 | `Task<CutoutReport?> FindCutoutAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default)` | Where a cutout stands; null when the server does not know it. |
-| `Task<DrawingReport> DrawAsync(DrawingRequest request, IProgress<DrawingReport>? progress = null, CancellationToken cancellationToken = default)` | Draws and waits for the end, whether it ends with pictures or with `Failure`. |
+| `Task<DrawingReport> DrawAsync(DrawingRequest request, IProgress<DrawingReport>? progress = null, CancellationToken cancellationToken = default)` | Draws from words and waits for the end, whether it ends with pictures or with `Failure`. |
+| `Task<DrawingReport> EditAsync(IReadOnlyList<ReadOnlyMemory<byte>> photos, DrawingRequest request, IProgress<DrawingReport>? progress = null, CancellationToken cancellationToken = default)` | Draws from photos and words about them, and waits for the end, whether it ends with pictures or with `Failure`. |
 | `Task<DrawingReport> StartDrawingAsync(Guid id, DrawingRequest request, CancellationToken cancellationToken = default)` | Asks for a drawing and answers at once; the same id with the same request answers with the drawing already there. |
+| `Task<DrawingReport> StartEditingAsync(Guid id, IReadOnlyList<ReadOnlyMemory<byte>> photos, DrawingRequest request, CancellationToken cancellationToken = default)` | Asks for a drawing from photos and answers at once; the same id with the same request and photos answers with the drawing already there. |
 | `Task<DrawingReport?> FindDrawingAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default)` | Where a drawing stands; null when the server does not know it. |
 | `Task<IReadOnlyList<ImageryModel>> GetModelsAsync(CancellationToken cancellationToken = default)` | The models the server can run, installed or not. |
 | `Task<ImageryModel> InstallModelAsync(string name, IProgress<ImageryModel>? progress = null, CancellationToken cancellationToken = default)` | Downloads the weights of a model and waits for the end, whether it ends installed or with `Failure`. |
@@ -37,8 +39,10 @@ The picture server: asks for drawings and cutouts, follows them and reads what c
 | `Task<CutoutReport> CutOutAsync(ReadOnlyMemory<byte> picture, CutoutRequest? request = null, IProgress<CutoutReport>? progress = null, CancellationToken cancellationToken = default)` | Cuts the subject out of a picture, or the things inside boxes, and waits for the end, whether it ends with silhouettes or with `Failure`. |
 | `Task<CutoutReport> StartCutoutAsync(Guid id, ReadOnlyMemory<byte> picture, CutoutRequest request, CancellationToken cancellationToken = default)` | Asks for a cutout and answers at once; the same id with the same request and picture answers with the cutout already there. |
 | `Task<CutoutReport?> FindCutoutAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default)` | Where a cutout stands; null when the server does not know it. |
-| `Task<DrawingReport> DrawAsync(DrawingRequest request, IProgress<DrawingReport>? progress = null, CancellationToken cancellationToken = default)` | Draws and waits for the end, whether it ends with pictures or with `Failure`. |
+| `Task<DrawingReport> DrawAsync(DrawingRequest request, IProgress<DrawingReport>? progress = null, CancellationToken cancellationToken = default)` | Draws from words and waits for the end, whether it ends with pictures or with `Failure`. |
+| `Task<DrawingReport> EditAsync(IReadOnlyList<ReadOnlyMemory<byte>> photos, DrawingRequest request, IProgress<DrawingReport>? progress = null, CancellationToken cancellationToken = default)` | Draws from photos and words about them, and waits for the end, whether it ends with pictures or with `Failure`. |
 | `Task<DrawingReport> StartDrawingAsync(Guid id, DrawingRequest request, CancellationToken cancellationToken = default)` | Asks for a drawing and answers at once; the same id with the same request answers with the drawing already there. |
+| `Task<DrawingReport> StartEditingAsync(Guid id, IReadOnlyList<ReadOnlyMemory<byte>> photos, DrawingRequest request, CancellationToken cancellationToken = default)` | Asks for a drawing from photos and answers at once; the same id with the same request and photos answers with the drawing already there. |
 | `Task<DrawingReport?> FindDrawingAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default)` | Where a drawing stands; null when the server does not know it. |
 | `Task<IReadOnlyList<ImageryModel>> GetModelsAsync(CancellationToken cancellationToken = default)` | The models the server can run, installed or not. |
 | `Task<ImageryModel> InstallModelAsync(string name, IProgress<ImageryModel>? progress = null, CancellationToken cancellationToken = default)` | Downloads the weights of a model and waits for the end, whether it ends installed or with `Failure`. |
@@ -230,12 +234,13 @@ What the server accepts in a `DrawingRequest`, for a caller that checks before i
 | --- | --- |
 | `TimeSpan MostWait { get; }` | The longest the server holds a question open while a drawing is unfinished. |
 | `const int LeastSide` | The shortest side of a picture, in pixels. |
+| `const int MostPhotos` | The most photos one drawing begins with. |
 | `const int MostPromptLength` | The longest prompt, in characters. |
 | `const int MostSeeds` | The most pictures of one drawing. |
 | `const int MostSide` | The longest side of a picture, in pixels. |
 | `const int MostSteps` | The most steps of a model. |
 | `const int SideStep` | What both sides are a multiple of, in pixels. |
-| `const int UsualSide` | The side of a picture when none is given, in pixels. |
+| `const int UsualSide` | The side of a picture drawn from words alone when none is given, in pixels. |
 
 ### class DrawingReport
 
@@ -261,16 +266,16 @@ A drawing as the server knows it.
 
 ### class DrawingRequest
 
-What to draw, and how.
+What to draw, and how: from words alone, or from photos and words about them.
 
 | Member | Summary |
 | --- | --- |
 | `DrawingRequest()` |  |
 | `IReadOnlyList<int> Seeds { get; set; }` | The seeds to draw from, one picture each; one picture from a seed the server picks when empty. |
 | `Urgency Urgency { get; set; }` | Whether somebody waits for the pictures or they may take their time. |
-| `int Height { get; set; }` | Height in pixels, within the same limits as `Width`. |
-| `int Width { get; set; }` | Width in pixels: a multiple of `SideStep` from `LeastSide` to `MostSide`. |
+| `int? Height { get; init; }` | Height in pixels, within the same limits as `Width` and chosen in the same way when null. |
 | `int? Steps { get; init; }` | Steps of the model; the model's own number when null. |
+| `int? Width { get; init; }` | Width in pixels: a multiple of `SideStep` from `LeastSide` to `MostSide`; the server's choice when null. |
 | `string Prompt { get; init; }` | The picture in words, at most `MostPromptLength` characters. |
 | `string? Model { get; init; }` | The name of the model that draws; the server's default when null. |
 
@@ -359,6 +364,7 @@ What a model is for.
 | Member | Summary |
 | --- | --- |
 | `const ModelPurpose Boxes` | It finds the things inside boxes of a picture. |
-| `const ModelPurpose Drawing` | It draws a picture from words. |
+| `const ModelPurpose Drawing` | It draws a picture from words alone. |
+| `const ModelPurpose Editing` | It draws a picture from photos and words about them. |
 | `const ModelPurpose Subject` | It finds the subject of a picture, to cut it out of the background. |
 | `const ModelPurpose Unknown` | Something this client was not built with: the server is newer. |

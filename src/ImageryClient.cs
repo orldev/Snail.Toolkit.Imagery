@@ -42,13 +42,7 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
 
         Guid id = Guid.CreateVersion7();
 
-        return await FollowAsync(
-            token => StartDrawingAsync(id, request, token),
-            report => report.State is DrawingState.Waiting or DrawingState.Drawing,
-            token => FindDrawingAsync(id, DrawingLimits.MostWait, token),
-            AddressOfDrawing(id),
-            progress,
-            cancellationToken).ConfigureAwait(false);
+        return await FollowDrawingAsync(id, token => StartDrawingAsync(id, request, token), progress, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -57,6 +51,35 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
         ArgumentNullException.ThrowIfNull(request);
 
         return ReadAsync(Put(AddressOfDrawing(id)).AsJson(request, ImageryJson.Default.DrawingRequest), ImageryJson.Default.DrawingReport, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<DrawingReport> EditAsync(
+        IReadOnlyList<ReadOnlyMemory<byte>> photos,
+        DrawingRequest request,
+        IProgress<DrawingReport>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ThrowIfNotPhotos(photos);
+        ArgumentNullException.ThrowIfNull(request);
+
+        Guid id = Guid.CreateVersion7();
+
+        return await FollowDrawingAsync(id, token => StartEditingAsync(id, photos, request, token), progress, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task<DrawingReport> StartEditingAsync(Guid id, IReadOnlyList<ReadOnlyMemory<byte>> photos, DrawingRequest request, CancellationToken cancellationToken = default)
+    {
+        ThrowIfNotPhotos(photos);
+        ArgumentNullException.ThrowIfNull(request);
+
+        using MultipartFormDataContent body = FormOf(request, ImageryJson.Default.DrawingRequest);
+
+        foreach (ReadOnlyMemory<byte> photo in photos)
+            AddFile(body, "photo", photo);
+
+        return await ReadAsync(Put(AddressOfDrawing(id)).Content(body), ImageryJson.Default.DrawingReport, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -104,14 +127,8 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        using ByteArrayContent words = new(JsonSerializer.SerializeToUtf8Bytes(request, ImageryJson.Default.CutoutRequest));
-        using ReadOnlyMemoryContent file = new(picture);
-        using MultipartFormDataContent body = [];
-
-        words.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-        file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-        body.Add(words, "request");
-        body.Add(file, "picture", "picture");
+        using MultipartFormDataContent body = FormOf(request, ImageryJson.Default.CutoutRequest);
+        AddFile(body, "picture", picture);
 
         return await ReadAsync(Put(AddressOfCutout(id)).Content(body), ImageryJson.Default.CutoutReport, cancellationToken).ConfigureAwait(false);
     }
@@ -191,6 +208,15 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
     /// <inheritdoc/>
     public Task<ImageryStatus> GetStatusAsync(CancellationToken cancellationToken = default) =>
         ReadAsync(Get("status"), ImageryJson.Default.ImageryStatus, cancellationToken);
+
+    private Task<DrawingReport> FollowDrawingAsync(Guid id, Func<CancellationToken, Task<DrawingReport>> start, IProgress<DrawingReport>? progress, CancellationToken cancellationToken) =>
+        FollowAsync(
+            start,
+            report => report.State is DrawingState.Waiting or DrawingState.Drawing,
+            token => FindDrawingAsync(id, DrawingLimits.MostWait, token),
+            AddressOfDrawing(id),
+            progress,
+            cancellationToken);
 
     /// <summary>Starts a drawing or a cutout and asks after it until it is finished; cancelled, removes it from the server.</summary>
     /// <remarks>One removed meanwhile is a refusal rather than null: somebody else removed what this call waits for.</remarks>
@@ -356,6 +382,23 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
         }
     }
 
+    /// <summary>A form with the request as its first part; it disposes of its parts.</summary>
+    private static MultipartFormDataContent FormOf<T>(T request, JsonTypeInfo<T> shape)
+    {
+        ByteArrayContent words = new(JsonSerializer.SerializeToUtf8Bytes(request, shape));
+        words.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        MultipartFormDataContent form = new() { { words, "request" } };
+
+        return form;
+    }
+
+    private static void AddFile(MultipartFormDataContent form, string part, ReadOnlyMemory<byte> bytes)
+    {
+        ReadOnlyMemoryContent file = new(bytes);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        form.Add(file, part, part);
+    }
+
     private static ImageryException Translated(HttpBuilderException failure)
     {
         HttpStatusCode status = failure.StatusCode ?? HttpStatusCode.InternalServerError;
@@ -404,6 +447,14 @@ public sealed class ImageryClient(HttpClient http, IOptions<ImageryOptions> opti
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(wait, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(wait, DrawingLimits.MostWait);
+    }
+
+    /// <remarks>Checked here and not left to the server: without a photo it would draw from the words alone, and nobody would hear why.</remarks>
+    private static void ThrowIfNotPhotos(IReadOnlyList<ReadOnlyMemory<byte>> photos)
+    {
+        ArgumentNullException.ThrowIfNull(photos);
+        ArgumentOutOfRangeException.ThrowIfZero(photos.Count, nameof(photos));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(photos.Count, DrawingLimits.MostPhotos, nameof(photos));
     }
 
     private static string AddressOfDrawing(Guid id) => $"drawings/{id:D}";

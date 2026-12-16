@@ -6,7 +6,7 @@ namespace Snail.Toolkit.Imagery.Models;
 [JsonConverter(typeof(JsonStringEnumConverter<ModelPurpose>))]
 public enum ModelPurpose
 {
-    /// <summary>It draws a picture from words.</summary>
+    /// <summary>It draws a picture from words alone.</summary>
     [JsonStringEnumMemberName("drawing")]
     Drawing = 0,
 
@@ -18,7 +18,11 @@ public enum ModelPurpose
     [JsonStringEnumMemberName("boxes")]
     Boxes = 2,
 
+    /// <summary>It draws a picture from photos and words about them.</summary>
+    [JsonStringEnumMemberName("editing")]
+    Editing = 3,
+
     /// <summary>Something this client was not built with: the server is newer.</summary>
     [JsonStringEnumMemberName("unknown")]
-    Unknown = 3
+    Unknown = 4
 }

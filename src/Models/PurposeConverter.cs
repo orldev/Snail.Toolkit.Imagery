@@ -13,6 +13,8 @@ internal sealed class PurposeConverter : JsonConverter<ModelPurpose>
 
     private const string Boxes = "boxes";
 
+    private const string Editing = "editing";
+
     /// <inheritdoc/>
     public override ModelPurpose Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
@@ -24,6 +26,7 @@ internal sealed class PurposeConverter : JsonConverter<ModelPurpose>
             Drawing => ModelPurpose.Drawing,
             Subject => ModelPurpose.Subject,
             Boxes => ModelPurpose.Boxes,
+            Editing => ModelPurpose.Editing,
             _ => ModelPurpose.Unknown
         };
     }
@@ -35,6 +38,7 @@ internal sealed class PurposeConverter : JsonConverter<ModelPurpose>
             ModelPurpose.Drawing => Drawing,
             ModelPurpose.Subject => Subject,
             ModelPurpose.Boxes => Boxes,
+            ModelPurpose.Editing => Editing,
             _ => "unknown"
         });
 }

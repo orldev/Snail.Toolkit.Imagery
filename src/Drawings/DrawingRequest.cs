@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace Snail.Toolkit.Imagery.Drawings;
 
-/// <summary>What to draw, and how.</summary>
+/// <summary>What to draw, and how: from words alone, or from photos and words about them.</summary>
 /// <remarks>
 /// Two requests with equal members ask for the same pictures: the server answers the second one sent under the same id
 /// with the drawing it already has, and refuses a different one. The properties with a default are set and not init: the
@@ -14,14 +16,20 @@ public sealed record DrawingRequest
     /// <summary>The name of the model that draws; the server's default when null.</summary>
     public string? Model { get; init; }
 
-    /// <summary>Width in pixels: a multiple of <see cref="DrawingLimits.SideStep"/> from <see cref="DrawingLimits.LeastSide"/> to <see cref="DrawingLimits.MostSide"/>.</summary>
-    public int Width { get; set; } = DrawingLimits.UsualSide;
+    /// <summary>Width in pixels: a multiple of <see cref="DrawingLimits.SideStep"/> from <see cref="DrawingLimits.LeastSide"/> to <see cref="DrawingLimits.MostSide"/>; the server's choice when null.</summary>
+    /// <remarks>
+    /// From words alone a side left out is <see cref="DrawingLimits.UsualSide"/>. From photos the picture keeps the shape of the first
+    /// one: at about a million pixels when both sides are left out, and from the side that is given when one is.
+    /// </remarks>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Width { get; init; }
 
-    /// <summary>Height in pixels, within the same limits as <see cref="Width"/>.</summary>
-    public int Height { get; set; } = DrawingLimits.UsualSide;
+    /// <summary>Height in pixels, within the same limits as <see cref="Width"/> and chosen in the same way when null.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Height { get; init; }
 
     /// <summary>The seeds to draw from, one picture each; one picture from a seed the server picks when empty.</summary>
-    /// <remarks>The same seed, prompt, size, steps and model draw the same picture again.</remarks>
+    /// <remarks>The same seed, prompt, photos, size, steps and model draw the same picture again.</remarks>
     public IReadOnlyList<int> Seeds { get; set; } = [];
 
     /// <summary>Steps of the model; the model's own number when null.</summary>
