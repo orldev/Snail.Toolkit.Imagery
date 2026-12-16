@@ -21,7 +21,7 @@ internal sealed class ScriptedServer(params Func<HttpResponseMessage>[] answers)
         HttpClient http = new(this) { BaseAddress = new Uri("http://imagery.test/") };
         ImageryOptions options = new() { Patience = patience ?? TimeSpan.FromMinutes(1) };
 
-        return new ImageryClient(http, Microsoft.Extensions.Options.Options.Create(options), time ?? new HurriedTime(), logger);
+        return new ImageryClient(http, Microsoft.Extensions.Options.Options.Create(options), time ?? new MovedTime(), logger);
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -32,22 +32,5 @@ internal sealed class ScriptedServer(params Func<HttpResponseMessage>[] answers)
         cancellationToken.ThrowIfCancellationRequested();
 
         return answers[Math.Min(_next++, answers.Length - 1)]();
-    }
-}
-
-/// <summary>A clock whose timers fire at once and move it forward, so a test never waits out a pause.</summary>
-internal sealed class HurriedTime : TimeProvider
-{
-    private long _now;
-
-    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-
-    public override long GetTimestamp() => Interlocked.Read(ref _now);
-
-    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
-    {
-        Interlocked.Add(ref _now, dueTime.Ticks);
-
-        return System.CreateTimer(callback, state, TimeSpan.Zero, Timeout.InfiniteTimeSpan);
     }
 }

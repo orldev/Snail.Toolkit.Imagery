@@ -101,7 +101,7 @@ public sealed class OutageTests
             ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("drawing")),
             () =>
             {
-                time.Pass(DrawingLimits.MostWait);
+                time.Pass(ImageryLimits.MostWait);
                 throw new HttpRequestException("connection reset");
             },
             .. gone,

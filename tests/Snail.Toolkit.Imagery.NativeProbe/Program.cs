@@ -5,7 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Snail.Toolkit.Imagery;
 using Snail.Toolkit.Imagery.Cutouts;
 using Snail.Toolkit.Imagery.Drawings;
+using Snail.Toolkit.Imagery.Enlargements;
 using Snail.Toolkit.Imagery.Extensions;
+using Snail.Toolkit.Imagery.Models;
 
 IConfiguration configuration = new ConfigurationBuilder()
     .AddInMemoryCollection(new Dictionary<string, string?>
@@ -31,14 +33,33 @@ bool isRemoved = await imagery.TryRemoveDrawingAsync(report.Id);
 string sentDrawing = answers.Sent;
 CutoutReport cutout = await imagery.CutOutAsync(new byte[] { 1, 2, 3 }, new CutoutRequest { Boxes = [new PictureBox(0.1, 0.2, 0.3, 0.4)] });
 
-bool isWritten = sentDrawing.Contains("\"urgency\":\"high\"", StringComparison.Ordinal) && sentDrawing.Contains("\"seeds\":[7]", StringComparison.Ordinal) && answers.Sent.Contains("\"left\":0.1", StringComparison.Ordinal);
-bool isRead = report is { State: DrawingState.Drawn, Pictures: [{ Seed: 7 }] } && picture is { Length: > 0 } && !isRemoved && cutout is { State: CutoutState.Cut, Silhouettes: [{ Coverage: 0.5 }] };
+string sentCutout = answers.Sent;
+DrawingReport edited = await imagery.EditAsync([new byte[] { 1, 2, 3 }], new DrawingRequest { Prompt = "the lemon of the photo" });
+
+string sentEditing = answers.Sent;
+EnlargementReport enlargement = await imagery.EnlargeAsync(new byte[] { 1, 2, 3 }, new EnlargementRequest { Scale = 3 });
+
+string sentEnlargement = answers.Sent;
+IReadOnlyList<ImageryModel> models = await imagery.GetModelsAsync();
+
+bool isWritten = sentDrawing.Contains("\"urgency\":\"high\"", StringComparison.Ordinal)
+    && sentDrawing.Contains("\"seeds\":[7]", StringComparison.Ordinal)
+    && sentCutout.Contains("\"left\":0.1", StringComparison.Ordinal)
+    && sentEditing.Contains("name=photo", StringComparison.Ordinal)
+    && sentEnlargement.Contains("\"scale\":3", StringComparison.Ordinal);
+bool isRead = report is { State: DrawingState.Drawn, Pictures: [{ Seed: 7 }] }
+    && picture is { Length: > 0 }
+    && !isRemoved
+    && cutout is { State: CutoutState.Cut, Silhouettes: [{ Coverage: 0.5 }] }
+    && edited is { State: DrawingState.Drawn }
+    && enlargement is { State: EnlargementState.Enlarged, Width: 48 }
+    && models is [{ Purpose: ModelPurpose.Editing }, { Purpose: ModelPurpose.Unknown }];
 
 Console.WriteLine($"written: {isWritten}, read: {isRead}");
 
 return isWritten && isRead ? 0 : 1;
 
-/// <summary>A server in memory: a finished drawing or cutout for every request but a removal, which finds nothing.</summary>
+/// <summary>A server in memory: its models, a finished work of the kind asked for, and nothing to remove.</summary>
 internal sealed class Answers : HttpMessageHandler
 {
     private const string Drawn =
@@ -46,6 +67,17 @@ internal sealed class Answers : HttpMessageHandler
 
     private const string Cut =
         """{"id":"0193b1f0-0000-7000-8000-000000000001","state":"cut","model":"m","urgency":"normal","width":16,"height":16,"askedAt":"2026-12-16T10:00:00Z","silhouettes":[{"number":1,"coverage":0.5,"sureness":0.9}]}""";
+
+    private const string Enlarged =
+        """{"id":"0193b1f0-0000-7000-8000-000000000001","state":"enlarged","model":"m","urgency":"normal","width":48,"height":48,"askedAt":"2026-12-16T10:00:00Z"}""";
+
+    private const string Models =
+        """
+        [
+          {"name":"e","title":"E","purpose":"editing","license":"MIT","isInstalled":true,"isDefault":true,"bytes":3,"revision":"r"},
+          {"name":"n","title":"N","purpose":"something newer","license":"MIT","isInstalled":true,"isDefault":true,"bytes":3,"revision":"r"}
+        ]
+        """;
 
     private const string Missing = """{"error":"there is no such drawing","hint":null,"type":"notFound"}""";
 
@@ -57,11 +89,17 @@ internal sealed class Answers : HttpMessageHandler
             Sent = await request.Content.ReadAsStringAsync(cancellationToken);
 
         bool isRemoval = request.Method == HttpMethod.Delete;
-        string finished = request.RequestUri!.AbsolutePath.StartsWith("/cutouts/", StringComparison.Ordinal) ? Cut : Drawn;
+        string found = request.RequestUri!.Segments[1] switch
+        {
+            "models" => Models,
+            "cutouts/" => Cut,
+            "enlargements/" => Enlarged,
+            _ => Drawn
+        };
 
         return new HttpResponseMessage(isRemoval ? HttpStatusCode.NotFound : HttpStatusCode.OK)
         {
-            Content = new StringContent(isRemoval ? Missing : finished, Encoding.UTF8, "application/json")
+            Content = new StringContent(isRemoval ? Missing : found, Encoding.UTF8, "application/json")
         };
     }
 }

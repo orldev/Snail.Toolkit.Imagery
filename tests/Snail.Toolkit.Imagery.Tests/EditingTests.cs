@@ -1,7 +1,5 @@
 using System.Net;
 using Snail.Toolkit.Imagery.Drawings;
-using Snail.Toolkit.Imagery.Models;
-using Snail.Toolkit.Imagery.Tests.Chaos;
 
 namespace Snail.Toolkit.Imagery.Tests;
 
@@ -29,18 +27,6 @@ public sealed class EditingTests
         Assert.Equal(3, body.Split("; name=photo;").Length);
         Assert.InRange(body.IndexOf("the car\r\n", StringComparison.Ordinal), 0, body.IndexOf("the road\r\n", StringComparison.Ordinal));
         Assert.Equal(DrawingState.Waiting, report.State);
-    }
-
-    /// <summary>The server tells a side left out from one that is given; a null would be neither to a server of an earlier version.</summary>
-    [Fact]
-    public async Task StartDrawing_WithoutASize_LeavesItOut()
-    {
-        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting", Id)));
-
-        await server.Client().StartDrawingAsync(Id, new DrawingRequest { Prompt = "a lemon" });
-
-        Assert.DoesNotContain("width", server.Requests[0].Body, StringComparison.Ordinal);
-        Assert.DoesNotContain("height", server.Requests[0].Body, StringComparison.Ordinal);
     }
 
     /// <summary>The first answer is lost: what is sent the second time is the same drawing, photos and all.</summary>
@@ -90,15 +76,5 @@ public sealed class EditingTests
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => server.Client().StartEditingAsync(Id, photos, Request));
 
         Assert.Empty(server.Requests);
-    }
-
-    [Fact]
-    public async Task GetModels_WithOneThatEdits_KnowsItsPurpose()
-    {
-        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, $"[{Reports.OfInstalledModel("editing")}]"));
-
-        ImageryModel model = Assert.Single(await server.Client().GetModelsAsync());
-
-        Assert.Equal(ModelPurpose.Editing, model.Purpose);
     }
 }

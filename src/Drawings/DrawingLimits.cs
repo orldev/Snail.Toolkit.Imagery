@@ -1,5 +1,3 @@
-using Snail.Toolkit.Imagery.Cutouts;
-
 namespace Snail.Toolkit.Imagery.Drawings;
 
 /// <summary>What the server accepts in a <see cref="DrawingRequest"/>, for a caller that checks before it asks.</summary>
@@ -24,12 +22,9 @@ public static class DrawingLimits
     public const int MostSeeds = 8;
 
     /// <summary>The most photos one drawing begins with.</summary>
-    /// <remarks>Each within <see cref="CutoutLimits.MostBytes"/>, <see cref="CutoutLimits.MostPixels"/> and <see cref="CutoutLimits.LeastSide"/>, as a picture to cut out of is.</remarks>
+    /// <remarks>Each is held to <see cref="ImageryLimits"/>.</remarks>
     public const int MostPhotos = 3;
 
     /// <summary>The most steps of a model.</summary>
     public const int MostSteps = 50;
-
-    /// <summary>The longest the server holds a question open while a drawing is unfinished.</summary>
-    public static TimeSpan MostWait { get; } = TimeSpan.FromSeconds(50);
 }

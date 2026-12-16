@@ -10,7 +10,7 @@ public sealed record DrawingReport
     /// <summary>Where it stands.</summary>
     public required DrawingState State { get; init; }
 
-    /// <summary>How many drawings and cutouts come before it; 0 unless it waits.</summary>
+    /// <summary>How many works of every kind come before it; 0 unless it waits.</summary>
     public int Ahead { get; init; }
 
     /// <summary>The name of the model that draws it.</summary>

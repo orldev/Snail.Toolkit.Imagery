@@ -1,0 +1,110 @@
+using System.Net;
+using Snail.Toolkit.Imagery.Models;
+
+namespace Snail.Toolkit.Imagery.Tests;
+
+/// <summary>How the client reads, installs and removes the models of the server.</summary>
+public sealed class ModelTests
+{
+    [Fact]
+    public async Task GetModels_OfTheServer_ReadsThem()
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(
+            HttpStatusCode.OK,
+            """[{"name":"flux2-klein-4b","title":"FLUX.2 klein 4B","purpose":"drawing","license":"Apache-2.0","isInstalled":true,"isDefault":true,"usualSteps":4,"bytes":15,"revision":"r1","usedBy":["folio"]}]"""));
+
+        ImageryModel model = Assert.Single(await server.Client().GetModelsAsync());
+
+        Assert.True(model.IsInstalled);
+        Assert.Equal(["folio"], model.UsedBy);
+        Assert.Empty(model.SharedWith);
+        Assert.Equal((ModelPurpose.Drawing, 4), (model.Purpose, model.UsualSteps));
+    }
+
+    [Fact]
+    public async Task FindModel_Unknown_IsNull()
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NotFound, Reports.Missing));
+
+        Assert.Null(await server.Client().FindModelAsync("a/b"));
+        Assert.Equal("/models/a%2Fb", server.Requests[0].Address);
+    }
+
+    [Fact]
+    public async Task InstallModel_UntilInstalled_ReportsHowFarItIs()
+    {
+        ScriptedServer server = new(
+            ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfModelOnItsWay(0)),
+            ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfModelOnItsWay(9)),
+            ScriptedServer.IsGone(),
+            ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfInstalledModel()));
+        Heard<ImageryModel> heard = new();
+
+        ImageryModel model = await server.Client().InstallModelAsync("z", heard);
+
+        Assert.True(model.IsInstalled);
+        Assert.Equal([0, 9, null], heard.Reports.Select(model => model.Installation?.DoneBytes));
+        Assert.Equal((HttpMethod.Put, "/models/z"), (server.Requests[0].Method, server.Requests[0].Address));
+        Assert.Equal((HttpMethod.Get, "/models/z?wait=10"), (server.Requests[1].Method, server.Requests[1].Address));
+    }
+
+    [Fact]
+    public async Task InstallModel_WhenItFails_AnswersWithTheFailure()
+    {
+        ScriptedServer server = new(
+            ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfModelOnItsWay(0)),
+            ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfModelOnItsWay(5, "no network")));
+
+        ImageryModel model = await server.Client().InstallModelAsync("z");
+
+        Assert.Equal("no network", model.Installation!.Failure!.Error);
+    }
+
+    /// <summary>The model is neither there nor on its way: somebody removed it, and answering with it would read as success.</summary>
+    [Fact]
+    public async Task InstallModel_StoppedBySomebodyElse_SaysSo()
+    {
+        ScriptedServer server = new(
+            ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfModelOnItsWay(0)),
+            ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfAbsentModel()));
+
+        ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().InstallModelAsync("z"));
+
+        Assert.Equal(RefusalTypes.NotFound, refused.Refusal.Type);
+    }
+
+    /// <summary>A full disk answers with a status of 507, which is no outage: asking for the whole patience would only delay the answer.</summary>
+    [Fact]
+    public async Task InstallModel_WithoutRoomForIt_SaysSoAtOnce()
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.InsufficientStorage, """{"error":"The disk is full.","hint":null,"type":"noSpace"}"""));
+
+        ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().InstallModelAsync("z"));
+
+        Assert.Equal(RefusalTypes.NoSpace, refused.Refusal.Type);
+        Assert.Single(server.Requests);
+    }
+
+    [Theory]
+    [InlineData(false, "/models/z")]
+    [InlineData(true, "/models/z?evenIfUsed=true")]
+    public async Task TryRemoveModel_AsksAsItIsTold(bool evenIfUsed, string address)
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NoContent));
+
+        Assert.True(await server.Client().TryRemoveModelAsync("z", evenIfUsed));
+        Assert.Equal((HttpMethod.Delete, address), (server.Requests[0].Method, server.Requests[0].Address));
+    }
+
+    [Theory]
+    [InlineData("editing", ModelPurpose.Editing)]
+    [InlineData("enlarging", ModelPurpose.Enlarging)]
+    public async Task GetModels_WithOneOfAPurpose_KnowsIt(string word, ModelPurpose purpose)
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, $"[{Reports.OfInstalledModel(word)}]"));
+
+        ImageryModel model = Assert.Single(await server.Client().GetModelsAsync());
+
+        Assert.Equal(purpose, model.Purpose);
+    }
+}

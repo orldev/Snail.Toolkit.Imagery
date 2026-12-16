@@ -22,7 +22,11 @@ public enum ModelPurpose
     [JsonStringEnumMemberName("editing")]
     Editing = 3,
 
+    /// <summary>It makes a picture larger and finds the details that were too small to see.</summary>
+    [JsonStringEnumMemberName("enlarging")]
+    Enlarging = 4,
+
     /// <summary>Something this client was not built with: the server is newer.</summary>
     [JsonStringEnumMemberName("unknown")]
-    Unknown = 4
+    Unknown = 5
 }

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Snail.Toolkit.Imagery;
 
-/// <summary>Who goes first when several drawings and cutouts wait.</summary>
+/// <summary>Who goes first when several works wait.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<Urgency>))]
 public enum Urgency
 {

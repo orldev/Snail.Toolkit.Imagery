@@ -9,13 +9,13 @@ public static class RefusalTypes
     /// <summary>The key is missing or unknown.</summary>
     public const string Unauthorized = "unauthorized";
 
-    /// <summary>There is no such drawing, cutout, picture or model, or it belongs to another client.</summary>
+    /// <summary>There is no such work, picture or model, or it belongs to another client.</summary>
     public const string NotFound = "notFound";
 
     /// <summary>The key is known and does not allow this.</summary>
     public const string Forbidden = "forbidden";
 
-    /// <summary>The id already names a different drawing or cutout, or the model is being removed at this moment.</summary>
+    /// <summary>The id already names different work, or the model is being removed at this moment.</summary>
     public const string Conflict = "conflict";
 
     /// <summary>The model's weights are not on the server.</summary>
@@ -27,10 +27,10 @@ public static class RefusalTypes
     /// <summary>The server's disk has no room for the model.</summary>
     public const string NoSpace = "noSpace";
 
-    /// <summary>The client has as many unfinished drawings and cutouts as it may.</summary>
+    /// <summary>The client has as much unfinished work as it may.</summary>
     public const string TooMany = "tooMany";
 
-    /// <summary>The program that draws, cuts out, downloads or removes ended with an error.</summary>
+    /// <summary>The program that draws, cuts out, enlarges, downloads or removes ended with an error.</summary>
     public const string Engine = "engine";
 
     /// <summary>The work took longer than the server allows.</summary>

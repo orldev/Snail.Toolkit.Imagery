@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Snail.Toolkit.Imagery.Drawings;
 
 namespace Snail.Toolkit.Imagery.Extensions;
 
@@ -14,13 +13,17 @@ public static class ServiceCollectionExtensions
 
     private static readonly TimeSpan LongestTimeout = TimeSpan.FromMilliseconds(int.MaxValue);
 
+    private static readonly TimeSpan LongestConnecting = TimeSpan.FromSeconds(10);
+
+    private static readonly TimeSpan LifeOfAConnection = TimeSpan.FromMinutes(5);
+
     extension(IServiceCollection services)
     {
         /// <summary>Binds <see cref="ImageryOptions"/> from the "Imagery" section and registers <see cref="IImageryClient"/> as a typed HTTP client.</summary>
         /// <remarks>
         /// <paramref name="configureClient"/> hands over the <see cref="IHttpClientBuilder"/>. Every call of this client is safe to
         /// retry, but a resilience handler has to let one try last as long as <see cref="ImageryOptions.Timeout"/>: the standard one
-        /// ends a try after 10 seconds, and the server holds a question for up to <see cref="DrawingLimits.MostWait"/>.
+        /// ends a try after 10 seconds, and the server holds a question for up to <see cref="ImageryLimits.MostWait"/>.
         /// </remarks>
         [SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = OverloadsJustification)]
         public IServiceCollection AddImagery(IConfiguration configuration, Action<IHttpClientBuilder>? configureClient = null)
@@ -69,8 +72,8 @@ public static class ServiceCollectionExtensions
     /// </remarks>
     private static SocketsHttpHandler Transport() => new()
     {
-        ConnectTimeout = TimeSpan.FromSeconds(10),
-        PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+        ConnectTimeout = LongestConnecting,
+        PooledConnectionLifetime = LifeOfAConnection
     };
 
     private static void Validated(OptionsBuilder<ImageryOptions> builder) =>
@@ -83,8 +86,8 @@ public static class ServiceCollectionExtensions
                 settings => settings.ApiKey is { Length: > 0 } key && key.All(char.IsAsciiLetterOrDigit),
                 $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.ApiKey)}' has to be the key the server gave this client: latin letters and digits.")
             .Validate(
-                settings => settings.Timeout > DrawingLimits.MostWait,
-                $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Timeout)}' has to be longer than {DrawingLimits.MostWait.TotalSeconds} seconds, the longest the server holds a question open.")
+                settings => settings.Timeout > ImageryLimits.MostWait,
+                $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Timeout)}' has to be longer than {ImageryLimits.MostWait.TotalSeconds} seconds, the longest the server holds a question open.")
             .Validate(
                 settings => settings.Timeout <= LongestTimeout,
                 $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Timeout)}' cannot be longer than {LongestTimeout}, the most an HttpClient takes.")

@@ -1,8 +1,8 @@
 <Project Sdk="Snail.Sdk.Library">
 
   <PropertyGroup>
-    <Description>Typed client of Snail Imagery, the picture server: draws pictures from words and photos, and cuts things out of pictures.</Description>
-    <PackageTags>snail;imagery;image-generation;background-removal;flux;client</PackageTags>
+    <Description>Typed client of Snail Imagery, the picture server: draws pictures from words and photos, cuts things out of pictures and makes them larger.</Description>
+    <PackageTags>snail;imagery;image-generation;background-removal;upscaling;flux;client</PackageTags>
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
   </PropertyGroup>
 

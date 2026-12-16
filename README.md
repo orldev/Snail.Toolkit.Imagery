@@ -1,7 +1,7 @@
 # Snail.Toolkit.Imagery
 
 Typed client of Snail Imagery, the picture server: draws from words, draws from photos, cuts things out of pictures,
-waits for the work and reads what came of it. The server runs the models on a Mac of your own; it lives in
+makes pictures larger, waits for the work and reads what came of it. The server runs the models on a Mac of your own; it lives in
 [Snail.MCP.Imagery](https://github.com/orldev/Snail.MCP.Imagery).
 
 ```csharp
@@ -53,11 +53,20 @@ foreach (Silhouette window in report.Silhouettes)
 await imagery.TryRemoveCutoutAsync(report.Id, cancellationToken);
 ```
 
+Enlarging makes every side two to four times longer, and a model draws the details that were too small to see:
+
+```csharp
+EnlargementReport report = await imagery.EnlargeAsync(photo, new EnlargementRequest { Scale = 4 }, cancellationToken: cancellationToken);
+byte[]? larger = await imagery.ReadEnlargementAsync(report.Id, cancellationToken: cancellationToken);
+
+await imagery.TryRemoveEnlargementAsync(report.Id, cancellationToken);
+```
+
 ## What to know
 
-- **The client picks the id.** `StartDrawingAsync(id, …)`, `StartEditingAsync(id, …)` and `StartCutoutAsync(id, …)` can be sent again after a lost answer: the server finds the
-  work it has instead of starting a second one. Keep the id with your own record, and the work survives a restart of
-  your program too: ask `FindDrawingAsync(id)` or `FindCutoutAsync(id)`.
+- **The client picks the id.** `StartDrawingAsync(id, …)`, `StartEditingAsync(id, …)`, `StartCutoutAsync(id, …)` and `StartEnlargementAsync(id, …)` can be sent again after
+  a lost answer: the server finds the work it has instead of starting a second one. Keep the id with your own record, and the work survives a restart of
+  your program too: ask `FindDrawingAsync(id)`, `FindCutoutAsync(id)` or `FindEnlargementAsync(id)`.
 - **The size may be left out.** From words alone a picture is then 1024 by 1024; from photos it keeps the shape of the first one.
 - **Photos need a model that edits.** The server picks its usual one; a name in `DrawingRequest.Model` has to be of a model whose
   purpose is `ModelPurpose.Editing`. A server whose `GetModelsAsync` lists none takes no photos.
@@ -68,13 +77,15 @@ await imagery.TryRemoveCutoutAsync(report.Id, cancellationToken);
 - **What a cutout gives.** Every file is as large as the picture turned the right way up: the thing on transparency, its
   grey mask, or a small JPEG. `Silhouette.Number` is the number of its box; a box with nothing in it has no silhouette.
   `Coverage` says how much of the box is filled, so a caller decides what is too little.
+- **What an enlargement gives.** The same picture with sharper edges and surfaces, at most `EnlargementLimits.MostPixels` of it. What the small picture does not
+  show is made up: lettering too small to read becomes other letters. What was transparent comes back on white. A megapixel of the result takes about 12 seconds.
 - **Pictures are kept for a limited time**, until `KeptUntil` of the report. Read them, then remove the work.
-- **`DrawAsync`, `EditAsync` and `CutOutAsync` wait out a server that goes down under them** for `ImageryOptions.Patience`, a minute from its first
+- **`DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` wait out a server that goes down under them** for `ImageryOptions.Patience`, a minute from its first
   silence unless set, and the first call is waited out too: a server that is off is reported once the patience is over. Cancelling them
   removes the work from the server; after a failure it stays there, so work whose id you kept can still be found. `ReadPictureAsync`,
-  `ReadSilhouetteAsync` and `InstallModelAsync` wait in the same way, and every silence is logged once when it begins and once when it ends.
+  `ReadSilhouetteAsync`, `ReadEnlargementAsync` and `InstallModelAsync` wait in the same way, and every silence is logged once when it begins and once when it ends.
 - **No standard resilience handler.** The server holds a question for up to 50 seconds, and `AddStandardResilienceHandler` ends a try
-  after 10. `DrawAsync`, `EditAsync`, `CutOutAsync` and `InstallModelAsync` ask again by themselves; a handler of your own has to let one try last as
+  after 10. `DrawAsync`, `EditAsync`, `CutOutAsync`, `EnlargeAsync` and `InstallModelAsync` ask again by themselves; a handler of your own has to let one try last as
   long as `ImageryOptions.Timeout`.
 - **Models come and go.** `GetModelsAsync` says what each is for, which are installed, what each takes and who uses it. With a key that may
   manage models, `InstallModelAsync` downloads one and `TryRemoveModelAsync` deletes it; a model others still use is

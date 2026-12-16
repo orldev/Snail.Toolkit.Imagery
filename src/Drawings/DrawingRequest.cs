@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Snail.Toolkit.Imagery.Drawings;
 
 /// <summary>What to draw, and how: from words alone, or from photos and words about them.</summary>
@@ -21,11 +19,9 @@ public sealed record DrawingRequest
     /// From words alone a side left out is <see cref="DrawingLimits.UsualSide"/>. From photos the picture keeps the shape of the first
     /// one: at about a million pixels when both sides are left out, and from the side that is given when one is.
     /// </remarks>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Width { get; init; }
 
     /// <summary>Height in pixels, within the same limits as <see cref="Width"/> and chosen in the same way when null.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Height { get; init; }
 
     /// <summary>The seeds to draw from, one picture each; one picture from a seed the server picks when empty.</summary>

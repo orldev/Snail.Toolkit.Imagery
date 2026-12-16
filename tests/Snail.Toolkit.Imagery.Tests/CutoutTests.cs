@@ -6,8 +6,6 @@ namespace Snail.Toolkit.Imagery.Tests;
 /// <summary>What the client sends for a cutout, and how it follows and reads it.</summary>
 public sealed class CutoutTests
 {
-    private const string Missing = """{"error":"there is no such cutout","hint":null,"type":"notFound"}""";
-
     private static readonly Guid Id = Guid.Parse("0193b1f0-0000-7000-8000-000000000001");
 
     private static readonly byte[] Picture = "the bytes of a picture"u8.ToArray();
@@ -15,7 +13,7 @@ public sealed class CutoutTests
     [Fact]
     public async Task StartCutout_OfAPicture_SendsTheRequestAndThePictureAsParts()
     {
-        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Report("waiting")));
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfCutout("waiting")));
         CutoutRequest request = new() { Boxes = [new PictureBox(0.1, 0.2, 0.3, 0.4)], Urgency = Urgency.High };
 
         CutoutReport report = await server.Client().StartCutoutAsync(Id, Picture, request);
@@ -35,21 +33,21 @@ public sealed class CutoutTests
     public async Task CutOut_UntilCut_ReportsEveryAnswer()
     {
         ScriptedServer server = new(
-            ScriptedServer.Answers(HttpStatusCode.Accepted, Report("waiting")),
-            ScriptedServer.Answers(HttpStatusCode.OK, Report("cutting")),
-            ScriptedServer.Answers(HttpStatusCode.OK, Report("cut")));
-        Heard heard = new();
+            ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfCutout("waiting")),
+            ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfCutout("cutting")),
+            ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfCutout("cut")));
+        Heard<CutoutReport> heard = new();
 
         CutoutReport report = await server.Client().CutOutAsync(Picture, progress: heard);
 
-        Assert.Equal([CutoutState.Waiting, CutoutState.Cutting, CutoutState.Cut], heard.States);
+        Assert.Equal([CutoutState.Waiting, CutoutState.Cutting, CutoutState.Cut], heard.Reports.Select(report => report.State));
         Assert.Equal(new Silhouette(1, 0.25, null), Assert.Single(report.Silhouettes));
     }
 
     [Fact]
     public async Task CutOut_WhenItFails_AnswersWithTheFailure()
     {
-        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Report("failed")));
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfCutout("failed")));
 
         CutoutReport report = await server.Client().CutOutAsync(Picture);
 
@@ -60,9 +58,9 @@ public sealed class CutoutTests
     public async Task CutOut_ThroughARestartOfTheServer_GoesOn()
     {
         ScriptedServer server = new(
-            ScriptedServer.Answers(HttpStatusCode.Accepted, Report("waiting")),
+            ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfCutout("waiting")),
             ScriptedServer.IsGone(),
-            ScriptedServer.Answers(HttpStatusCode.OK, Report("cut")));
+            ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfCutout("cut")));
 
         CutoutReport report = await server.Client().CutOutAsync(Picture);
 
@@ -74,7 +72,7 @@ public sealed class CutoutTests
     {
         using CancellationTokenSource source = new();
         ScriptedServer server = new(
-            ScriptedServer.Answers(HttpStatusCode.Accepted, Report("waiting")),
+            ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfCutout("waiting")),
             () =>
             {
                 source.Cancel();
@@ -104,26 +102,10 @@ public sealed class CutoutTests
     [Fact]
     public async Task Cutout_TheServerDoesNotKnow_IsAbsentAndNotAFailure()
     {
-        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NotFound, Missing));
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NotFound, Reports.Missing));
 
         Assert.Null(await server.Client().FindCutoutAsync(Id));
         Assert.Null(await server.Client().ReadSilhouetteAsync(Id, 1));
         Assert.False(await server.Client().TryRemoveCutoutAsync(Id));
-    }
-
-    private static string Report(string state) =>
-        $$"""
-        {
-          "id": "{{Id}}", "state": "{{state}}", "model": "birefnet", "urgency": "normal", "width": 640, "height": 480, "askedAt": "2026-12-16T10:00:00Z",
-          "failure": {{(state == "failed" ? """{"error":"it broke","hint":null,"type":"engine"}""" : "null")}}
-          {{(state == "cut" ? ""","silhouettes":[{"number":1,"coverage":0.25,"sureness":null}]""" : "")}}
-        }
-        """;
-
-    private sealed class Heard : IProgress<CutoutReport>
-    {
-        public List<CutoutState> States { get; } = [];
-
-        public void Report(CutoutReport value) => States.Add(value.State);
     }
 }
