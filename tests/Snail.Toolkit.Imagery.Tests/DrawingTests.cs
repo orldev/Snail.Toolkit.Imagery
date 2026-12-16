@@ -16,7 +16,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting")));
 
-        DrawingReport report = await server.Client().StartDrawingAsync(Id, new DrawingRequest { Prompt = "a lemon", Seeds = [7], Urgency = Urgency.High });
+        DrawingReport report = await server.Client().Drawings.StartAsync(Id, new DrawingRequest { Prompt = "a lemon", Seeds = [7], Urgency = Urgency.High });
 
         (HttpMethod method, string address, string body) = Assert.Single(server.Requests);
         JsonNode sent = JsonNode.Parse(body)!;
@@ -34,7 +34,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.TooManyRequests, """{"error":"too many","hint":"wait","type":"tooMany"}"""));
 
-        ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().StartDrawingAsync(Id, Lemon));
+        ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().Drawings.StartAsync(Id, Lemon));
 
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
         Assert.Equal(new ImageryRefusal("too many", "wait", RefusalTypes.TooMany), refused.Refusal);
@@ -45,7 +45,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NotFound, Reports.Missing));
 
-        Assert.Null(await server.Client().FindDrawingAsync(Id));
+        Assert.Null(await server.Client().Drawings.FindAsync(Id));
     }
 
     /// <summary>A proxy without a route answers 404 too, and that says nothing about the drawing.</summary>
@@ -54,7 +54,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NotFound, "404 page not found"));
 
-        await Assert.ThrowsAsync<ImageryException>(() => server.Client().FindDrawingAsync(Id));
+        await Assert.ThrowsAsync<ImageryException>(() => server.Client().Drawings.FindAsync(Id));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawing")));
 
-        await server.Client().FindDrawingAsync(Id, TimeSpan.FromSeconds(1.5));
+        await server.Client().Drawings.FindAsync(Id, TimeSpan.FromSeconds(1.5));
 
         Assert.Equal($"/drawings/{Id:D}?wait=1.5", server.Requests[0].Address);
     }
@@ -72,7 +72,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawing")));
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => server.Client().FindDrawingAsync(Id, ImageryLimits.MostWait + TimeSpan.FromSeconds(1)));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => server.Client().Drawings.FindAsync(Id, ImageryLimits.MostWait + TimeSpan.FromSeconds(1)));
 
         Assert.Empty(server.Requests);
     }
@@ -86,7 +86,7 @@ public sealed class DrawingTests
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn")));
         Heard<DrawingReport> heard = new();
 
-        DrawingReport report = await server.Client().DrawAsync(Lemon, heard);
+        DrawingReport report = await server.Client().Drawings.DrawAsync(Lemon, heard);
 
         Assert.Equal([DrawingState.Waiting, DrawingState.Drawing, DrawingState.Drawn], heard.Reports.Select(report => report.State));
         Assert.Equal(new DrawnPicture(1, 7, 1024, 1024, 12), Assert.Single(report.Pictures));
@@ -97,7 +97,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("failed")));
 
-        DrawingReport report = await server.Client().DrawAsync(Lemon);
+        DrawingReport report = await server.Client().Drawings.DrawAsync(Lemon);
 
         Assert.Equal(RefusalTypes.Engine, report.Failure!.Type);
     }
@@ -112,7 +112,7 @@ public sealed class DrawingTests
             ScriptedServer.Answers(HttpStatusCode.ServiceUnavailable),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn")));
 
-        DrawingReport report = await server.Client().DrawAsync(Lemon);
+        DrawingReport report = await server.Client().Drawings.DrawAsync(Lemon);
 
         Assert.Equal(DrawingState.Drawn, report.State);
     }
@@ -122,7 +122,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting")), ScriptedServer.IsGone());
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => server.Client(TimeSpan.FromSeconds(10)).DrawAsync(Lemon));
+        await Assert.ThrowsAsync<HttpRequestException>(() => server.Client(TimeSpan.FromSeconds(10)).Drawings.DrawAsync(Lemon));
 
         Assert.Equal(7, server.Requests.Count);
     }
@@ -132,7 +132,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting")), ScriptedServer.Answers(HttpStatusCode.NotFound, Reports.Missing));
 
-        ImageryException failure = await Assert.ThrowsAsync<ImageryException>(() => server.Client().DrawAsync(Lemon));
+        ImageryException failure = await Assert.ThrowsAsync<ImageryException>(() => server.Client().Drawings.DrawAsync(Lemon));
 
         Assert.Equal(RefusalTypes.NotFound, failure.Refusal.Type);
     }
@@ -150,7 +150,7 @@ public sealed class DrawingTests
             },
             ScriptedServer.Answers(HttpStatusCode.NoContent));
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => server.Client().DrawAsync(Lemon, cancellationToken: source.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => server.Client().Drawings.DrawAsync(Lemon, cancellationToken: source.Token));
 
         Assert.Equal(HttpMethod.Delete, server.Requests[^1].Method);
         Assert.Equal(server.Requests[0].Address, server.Requests[^1].Address);
@@ -164,7 +164,7 @@ public sealed class DrawingTests
         byte[] bytes = [1, 2, 3];
         ScriptedServer server = new(() => new HttpResponseMessage { Content = new ByteArrayContent(bytes) });
 
-        byte[]? read = await server.Client().ReadPictureAsync(Id, 2, form);
+        byte[]? read = await server.Client().Drawings.ReadPictureAsync(Id, 2, form);
 
         Assert.Equal(bytes, read);
         Assert.Equal($"/drawings/{Id:D}/{path}", server.Requests[0].Address);
@@ -175,7 +175,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NotFound, Reports.Missing));
 
-        Assert.Null(await server.Client().ReadPictureAsync(Id, 1));
+        Assert.Null(await server.Client().Drawings.ReadPictureAsync(Id, 1));
     }
 
     [Theory]
@@ -185,7 +185,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(status, body));
 
-        Assert.Equal(isRemoved, await server.Client().TryRemoveDrawingAsync(Id));
+        Assert.Equal(isRemoved, await server.Client().Drawings.TryRemoveAsync(Id));
     }
 
     /// <summary>An init property with a default is written over with nothing by the generated reader when its field is left out.</summary>
@@ -196,7 +196,7 @@ public sealed class DrawingTests
             HttpStatusCode.OK,
             $$"""{"id":"{{Id}}","state":"waiting","model":"m","steps":4,"urgency":"low","askedAt":"2026-12-16T10:00:00Z"}"""));
 
-        DrawingReport? report = await server.Client().FindDrawingAsync(Id);
+        DrawingReport? report = await server.Client().Drawings.FindAsync(Id);
 
         Assert.Empty(report!.Pictures);
     }
@@ -207,7 +207,7 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting")));
 
-        await server.Client().StartDrawingAsync(Id, Lemon);
+        await server.Client().Drawings.StartAsync(Id, Lemon);
 
         Assert.Equal(["prompt", "seeds", "urgency"], JsonNode.Parse(server.Requests[0].Body)!.AsObject().Select(property => property.Key));
     }

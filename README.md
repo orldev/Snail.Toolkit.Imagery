@@ -17,13 +17,13 @@ public sealed class Covers(IImageryClient imagery)
 {
     public async Task<byte[]?> DrawAsync(string prompt, CancellationToken cancellationToken)
     {
-        DrawingReport report = await imagery.DrawAsync(new DrawingRequest { Prompt = prompt, Width = 1024, Height = 768 }, cancellationToken: cancellationToken);
+        DrawingReport report = await imagery.Drawings.DrawAsync(new DrawingRequest { Prompt = prompt, Width = 1024, Height = 768 }, cancellationToken: cancellationToken);
 
         if (report.State != DrawingState.Drawn)
             throw new InvalidOperationException(report.Failure?.Error);
 
-        byte[]? picture = await imagery.ReadPictureAsync(report.Id, 1, cancellationToken: cancellationToken);
-        await imagery.TryRemoveDrawingAsync(report.Id, cancellationToken);
+        byte[]? picture = await imagery.Drawings.ReadPictureAsync(report.Id, 1, cancellationToken: cancellationToken);
+        await imagery.Drawings.TryRemoveAsync(report.Id, cancellationToken);
 
         return picture;
     }
@@ -35,7 +35,7 @@ drawing like any other, read and removed in the same way:
 
 ```csharp
 DrawingRequest request = new() { Prompt = "The car of the first photo on the mountain road of the second, at dusk" };
-DrawingReport report = await imagery.EditAsync([car, road], request, cancellationToken: cancellationToken);
+DrawingReport report = await imagery.Drawings.EditAsync([car, road], request, cancellationToken: cancellationToken);
 ```
 
 Cutting out takes the bytes of one such file. Without boxes it finds the subject of the picture, with boxes
@@ -43,33 +43,36 @@ the thing inside each:
 
 ```csharp
 CutoutRequest windows = new() { Boxes = [new PictureBox(Left: 0.31, Top: 0.22, Right: 0.48, Bottom: 0.41)] };
-CutoutReport report = await imagery.CutOutAsync(photo, windows, cancellationToken: cancellationToken);
+CutoutReport report = await imagery.Cutouts.CutOutAsync(photo, windows, cancellationToken: cancellationToken);
 
 foreach (Silhouette window in report.Silhouettes)
 {
-    byte[]? mask = await imagery.ReadSilhouetteAsync(report.Id, window.Number, SilhouetteForm.Mask, cancellationToken);
+    byte[]? mask = await imagery.Cutouts.ReadSilhouetteAsync(report.Id, window.Number, SilhouetteForm.Mask, cancellationToken);
 }
 
-await imagery.TryRemoveCutoutAsync(report.Id, cancellationToken);
+await imagery.Cutouts.TryRemoveAsync(report.Id, cancellationToken);
 ```
 
 Enlarging makes every side two to four times longer, and a model draws the details that were too small to see:
 
 ```csharp
-EnlargementReport report = await imagery.EnlargeAsync(photo, new EnlargementRequest { Scale = 4 }, cancellationToken: cancellationToken);
-byte[]? larger = await imagery.ReadEnlargementAsync(report.Id, cancellationToken: cancellationToken);
+EnlargementReport report = await imagery.Enlargements.EnlargeAsync(photo, new EnlargementRequest { Scale = 4 }, cancellationToken: cancellationToken);
+byte[]? larger = await imagery.Enlargements.ReadPictureAsync(report.Id, cancellationToken: cancellationToken);
 
-await imagery.TryRemoveEnlargementAsync(report.Id, cancellationToken);
+await imagery.Enlargements.TryRemoveAsync(report.Id, cancellationToken);
 ```
+
+The client has a part for each kind of work: `Drawings`, `Cutouts`, `Enlargements`, and `Models` for what does it. Each can be handed on alone:
+a class that only cuts takes an `ICutouts`.
 
 ## What to know
 
-- **The client picks the id.** `StartDrawingAsync(id, …)`, `StartEditingAsync(id, …)`, `StartCutoutAsync(id, …)` and `StartEnlargementAsync(id, …)` can be sent again after
-  a lost answer: the server finds the work it has instead of starting a second one. Keep the id with your own record, and the work survives a restart of
-  your program too: ask `FindDrawingAsync(id)`, `FindCutoutAsync(id)` or `FindEnlargementAsync(id)`.
+- **The client picks the id.** `StartAsync(id, …)` of `Drawings`, `Cutouts` and `Enlargements`, and `Drawings.StartEditingAsync(id, …)`, can be
+  sent again after a lost answer: the server finds the work it has instead of starting a second one. Keep the id with your own record, and the
+  work survives a restart of your program too: ask `FindAsync(id)`.
 - **The size may be left out.** From words alone a picture is then 1024 by 1024; from photos it keeps the shape of the first one.
 - **Photos need a model that edits.** The server picks its usual one; a name in `DrawingRequest.Model` has to be of a model whose
-  purpose is `ModelPurpose.Editing`. A server whose `GetModelsAsync` lists none takes no photos.
+  purpose is `ModelPurpose.Editing`. A server whose `Models.GetAllAsync` lists none takes no photos.
 - **One work at a time.** Everything asked for waits in one line; `Urgency` decides who goes first and
   `Ahead` of the report says how many are before you.
 - **Failed work is an answer, not an exception.** `Failure` of the report carries the reason. An
@@ -83,12 +86,12 @@ await imagery.TryRemoveEnlargementAsync(report.Id, cancellationToken);
 - **`DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` wait out a server that goes down under them** for `ImageryOptions.Patience`, a minute from its first
   silence unless set, and the first call is waited out too: a server that is off is reported once the patience is over. Cancelling them
   removes the work from the server; after a failure it stays there, so work whose id you kept can still be found. `ReadPictureAsync`,
-  `ReadSilhouetteAsync`, `ReadEnlargementAsync` and `InstallModelAsync` wait in the same way, and every silence is logged once when it begins and once when it ends.
+  `ReadSilhouetteAsync` and `Models.InstallAsync` wait in the same way, and every silence is logged once when it begins and once when it ends.
 - **No standard resilience handler.** The server holds a question for up to 50 seconds, and `AddStandardResilienceHandler` ends a try
-  after 10. `DrawAsync`, `EditAsync`, `CutOutAsync`, `EnlargeAsync` and `InstallModelAsync` ask again by themselves; a handler of your own has to let one try last as
+  after 10. `DrawAsync`, `EditAsync`, `CutOutAsync`, `EnlargeAsync` and `Models.InstallAsync` ask again by themselves; a handler of your own has to let one try last as
   long as `ImageryOptions.Timeout`.
-- **Models come and go.** `GetModelsAsync` says what each is for, which are installed, what each takes and who uses it. With a key that may
-  manage models, `InstallModelAsync` downloads one and `TryRemoveModelAsync` deletes it; a model others still use is
+- **Models come and go.** `Models.GetAllAsync` says what each is for, which are installed, what each takes and who uses it. With a key that may
+  manage models, `Models.InstallAsync` downloads one and `Models.TryRemoveAsync` deletes it; a model others still use is
   refused with `RefusalTypes.InUse` and their names, unless `evenIfUsed` is set. A model for something this version of the library does
   not know yet has the purpose `ModelPurpose.Unknown`.
 

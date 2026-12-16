@@ -13,7 +13,7 @@ public sealed class ModelTests
             HttpStatusCode.OK,
             """[{"name":"flux2-klein-4b","title":"FLUX.2 klein 4B","purpose":"drawing","license":"Apache-2.0","isInstalled":true,"isDefault":true,"usualSteps":4,"bytes":15,"revision":"r1","usedBy":["folio"]}]"""));
 
-        ImageryModel model = Assert.Single(await server.Client().GetModelsAsync());
+        ImageryModel model = Assert.Single(await server.Client().Models.GetAllAsync());
 
         Assert.True(model.IsInstalled);
         Assert.Equal(["folio"], model.UsedBy);
@@ -26,7 +26,7 @@ public sealed class ModelTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NotFound, Reports.Missing));
 
-        Assert.Null(await server.Client().FindModelAsync("a/b"));
+        Assert.Null(await server.Client().Models.FindAsync("a/b"));
         Assert.Equal("/models/a%2Fb", server.Requests[0].Address);
     }
 
@@ -40,7 +40,7 @@ public sealed class ModelTests
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfInstalledModel()));
         Heard<ImageryModel> heard = new();
 
-        ImageryModel model = await server.Client().InstallModelAsync("z", heard);
+        ImageryModel model = await server.Client().Models.InstallAsync("z", heard);
 
         Assert.True(model.IsInstalled);
         Assert.Equal([0, 9, null], heard.Reports.Select(model => model.Installation?.DoneBytes));
@@ -55,7 +55,7 @@ public sealed class ModelTests
             ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfModelOnItsWay(0)),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfModelOnItsWay(5, "no network")));
 
-        ImageryModel model = await server.Client().InstallModelAsync("z");
+        ImageryModel model = await server.Client().Models.InstallAsync("z");
 
         Assert.Equal("no network", model.Installation!.Failure!.Error);
     }
@@ -68,7 +68,7 @@ public sealed class ModelTests
             ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfModelOnItsWay(0)),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfAbsentModel()));
 
-        ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().InstallModelAsync("z"));
+        ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().Models.InstallAsync("z"));
 
         Assert.Equal(RefusalTypes.NotFound, refused.Refusal.Type);
     }
@@ -79,7 +79,7 @@ public sealed class ModelTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.InsufficientStorage, """{"error":"The disk is full.","hint":null,"type":"noSpace"}"""));
 
-        ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().InstallModelAsync("z"));
+        ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().Models.InstallAsync("z"));
 
         Assert.Equal(RefusalTypes.NoSpace, refused.Refusal.Type);
         Assert.Single(server.Requests);
@@ -92,7 +92,7 @@ public sealed class ModelTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NoContent));
 
-        Assert.True(await server.Client().TryRemoveModelAsync("z", evenIfUsed));
+        Assert.True(await server.Client().Models.TryRemoveAsync("z", evenIfUsed));
         Assert.Equal((HttpMethod.Delete, address), (server.Requests[0].Method, server.Requests[0].Address));
     }
 
@@ -103,7 +103,7 @@ public sealed class ModelTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, $"[{Reports.OfInstalledModel(word)}]"));
 
-        ImageryModel model = Assert.Single(await server.Client().GetModelsAsync());
+        ImageryModel model = Assert.Single(await server.Client().Models.GetAllAsync());
 
         Assert.Equal(purpose, model.Purpose);
     }

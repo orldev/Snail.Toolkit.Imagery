@@ -14,7 +14,7 @@ public class ClientBenchmarks
 
     /// <summary>Asking where a drawing stands: what a waiting client repeats.</summary>
     [Benchmark]
-    public Task<DrawingReport?> FindDrawing() => _client.FindDrawingAsync(Guid.Empty);
+    public Task<DrawingReport?> FindDrawing() => _client.Drawings.FindAsync(Guid.Empty);
 
     private sealed class Answers : HttpMessageHandler
     {

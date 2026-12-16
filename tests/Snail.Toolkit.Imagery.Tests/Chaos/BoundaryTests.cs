@@ -24,7 +24,7 @@ public sealed class BoundaryTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawing")));
 
-        await server.Client().FindDrawingAsync(Guid.Empty, TimeSpan.FromTicks(ticks));
+        await server.Client().Drawings.FindAsync(Guid.Empty, TimeSpan.FromTicks(ticks));
 
         string wait = server.Requests[0].Address.Split("wait=")[1];
 
@@ -38,7 +38,7 @@ public sealed class BoundaryTests
         string[] purposes = ["drawing", "subject", "boxes", "upscaling"];
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, $"[{string.Join(',', purposes.Select(Reports.OfInstalledModel))}]"));
 
-        IReadOnlyList<ImageryModel> models = await server.Client().GetModelsAsync();
+        IReadOnlyList<ImageryModel> models = await server.Client().Models.GetAllAsync();
 
         Assert.Equal([ModelPurpose.Drawing, ModelPurpose.Subject, ModelPurpose.Boxes, ModelPurpose.Unknown], models.Select(model => model.Purpose));
     }
@@ -50,7 +50,7 @@ public sealed class BoundaryTests
         string unknown = Reports.OfDrawing("waiting").Replace("\"waiting\"", "9", StringComparison.Ordinal);
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, unknown));
 
-        await Assert.ThrowsAsync<ImageryException>(() => server.Client().DrawAsync(new DrawingRequest { Prompt = "a lemon" }));
+        await Assert.ThrowsAsync<ImageryException>(() => server.Client().Drawings.DrawAsync(new DrawingRequest { Prompt = "a lemon" }));
     }
 
     /// <summary>"ApiKey": null in a settings file reaches the options as null.</summary>
@@ -89,7 +89,7 @@ public sealed class BoundaryTests
         using HttpClient http = new(server) { BaseAddress = new Uri("http://imagery.test/") };
         ImageryClient client = new(http, Options.Create(new ImageryOptions()));
 
-        DrawingReport[] reports = await Task.WhenAll(Enumerable.Range(0, 200).Select(seed => client.DrawAsync(new DrawingRequest { Prompt = "a lemon", Seeds = [seed] })));
+        DrawingReport[] reports = await Task.WhenAll(Enumerable.Range(0, 200).Select(seed => client.Drawings.DrawAsync(new DrawingRequest { Prompt = "a lemon", Seeds = [seed] })));
 
         Assert.Equal(Enumerable.Range(0, 200), reports.Select(report => Assert.Single(report.Pictures).Seed));
         Assert.Equal(200, server.Seeds.Count);

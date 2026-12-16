@@ -24,7 +24,7 @@ public sealed class OutageTests
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("waiting")),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn")));
 
-        DrawingReport report = await server.Client().DrawAsync(Lemon);
+        DrawingReport report = await server.Client().Drawings.DrawAsync(Lemon);
 
         Assert.Equal(DrawingState.Drawn, report.State);
         Assert.Equal((HttpMethod.Put, server.Requests[0].Address), (server.Requests[1].Method, server.Requests[1].Address));
@@ -38,7 +38,7 @@ public sealed class OutageTests
             ScriptedServer.Answers(HttpStatusCode.ServiceUnavailable),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfCutout("cut")));
 
-        CutoutReport report = await server.Client().CutOutAsync(new byte[] { 1, 2, 3 });
+        CutoutReport report = await server.Client().Cutouts.CutOutAsync(new byte[] { 1, 2, 3 });
 
         Assert.Equal(CutoutState.Cut, report.State);
         Assert.Equal(server.Requests[0].Address, server.Requests[1].Address);
@@ -50,7 +50,7 @@ public sealed class OutageTests
     {
         ScriptedServer server = new(ScriptedServer.IsGone(), ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfInstalledModel()));
 
-        ImageryModel model = await server.Client().InstallModelAsync("z");
+        ImageryModel model = await server.Client().Models.InstallAsync("z");
 
         Assert.True(model.IsInstalled);
     }
@@ -73,7 +73,7 @@ public sealed class OutageTests
             },
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn")));
 
-        DrawingReport report = await server.Client(usual.Patience, time).DrawAsync(Lemon);
+        DrawingReport report = await server.Client(usual.Patience, time).Drawings.DrawAsync(Lemon);
 
         Assert.Equal(DrawingState.Drawn, report.State);
     }
@@ -85,7 +85,7 @@ public sealed class OutageTests
         using HttpClient http = new(new SwallowingServer()) { BaseAddress = new Uri("http://imagery.test/"), Timeout = TimeSpan.FromSeconds(1) };
         ImageryClient client = new(http, Options.Create(new ImageryOptions { Patience = TimeSpan.FromSeconds(0.6) }));
 
-        DrawingReport report = await client.DrawAsync(Lemon);
+        DrawingReport report = await client.Drawings.DrawAsync(Lemon);
 
         Assert.Equal(DrawingState.Drawn, report.State);
     }
@@ -108,7 +108,7 @@ public sealed class OutageTests
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn"))
         ]);
 
-        DrawingReport report = await server.Client(TimeSpan.FromMinutes(1), time).DrawAsync(Lemon);
+        DrawingReport report = await server.Client(TimeSpan.FromMinutes(1), time).Drawings.DrawAsync(Lemon);
 
         Assert.Equal(DrawingState.Drawn, report.State);
     }
@@ -122,7 +122,7 @@ public sealed class OutageTests
             () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new BrokenContent() },
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn")));
 
-        DrawingReport report = await server.Client().DrawAsync(Lemon);
+        DrawingReport report = await server.Client().Drawings.DrawAsync(Lemon);
 
         Assert.Equal(DrawingState.Drawn, report.State);
     }
@@ -136,7 +136,7 @@ public sealed class OutageTests
             ScriptedServer.Answers(HttpStatusCode.ServiceUnavailable),
             ScriptedServer.Answers(HttpStatusCode.OK, "png"));
 
-        Assert.Equal("png"u8.ToArray(), await server.Client().ReadPictureAsync(Guid.Empty, 1));
+        Assert.Equal("png"u8.ToArray(), await server.Client().Drawings.ReadPictureAsync(Guid.Empty, 1));
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed class OutageTests
             () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new BrokenContent() },
             ScriptedServer.Answers(HttpStatusCode.OK, "png"));
 
-        Assert.Equal("png"u8.ToArray(), await server.Client().ReadSilhouetteAsync(Guid.Empty, 1));
+        Assert.Equal("png"u8.ToArray(), await server.Client().Cutouts.ReadSilhouetteAsync(Guid.Empty, 1));
     }
 
     /// <summary>Without a word a minute of patience looks like a long drawing; with a word per try it is thirty of them.</summary>
@@ -160,7 +160,7 @@ public sealed class OutageTests
             ScriptedServer.IsGone(),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn")));
 
-        await server.Client(logger: log).DrawAsync(Lemon);
+        await server.Client(logger: log).Drawings.DrawAsync(Lemon);
 
         Assert.Equal([LogLevel.Warning, LogLevel.Information], log.Lines.Select(line => line.Level));
         Assert.Contains("connection refused", log.Lines[0].Text, StringComparison.Ordinal);
@@ -175,7 +175,7 @@ public sealed class OutageTests
         using HttpClient http = new(new SilentServer()) { BaseAddress = new Uri("http://imagery.test/") };
         ImageryClient client = new(http, Options.Create(new ImageryOptions()));
 
-        Task<DrawingReport> drawing = client.DrawAsync(Lemon, cancellationToken: source.Token);
+        Task<DrawingReport> drawing = client.Drawings.DrawAsync(Lemon, cancellationToken: source.Token);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => drawing.WaitAsync(TimeSpan.FromSeconds(8)));
         Assert.True(drawing.IsCanceled);

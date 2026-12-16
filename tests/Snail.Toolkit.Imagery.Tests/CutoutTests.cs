@@ -16,7 +16,7 @@ public sealed class CutoutTests
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfCutout("waiting")));
         CutoutRequest request = new() { Boxes = [new PictureBox(0.1, 0.2, 0.3, 0.4)], Urgency = Urgency.High };
 
-        CutoutReport report = await server.Client().StartCutoutAsync(Id, Picture, request);
+        CutoutReport report = await server.Client().Cutouts.StartAsync(Id, Picture, request);
 
         (HttpMethod method, string address, string body) = Assert.Single(server.Requests);
 
@@ -38,7 +38,7 @@ public sealed class CutoutTests
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfCutout("cut")));
         Heard<CutoutReport> heard = new();
 
-        CutoutReport report = await server.Client().CutOutAsync(Picture, progress: heard);
+        CutoutReport report = await server.Client().Cutouts.CutOutAsync(Picture, progress: heard);
 
         Assert.Equal([CutoutState.Waiting, CutoutState.Cutting, CutoutState.Cut], heard.Reports.Select(report => report.State));
         Assert.Equal(new Silhouette(1, 0.25, null), Assert.Single(report.Silhouettes));
@@ -49,7 +49,7 @@ public sealed class CutoutTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfCutout("failed")));
 
-        CutoutReport report = await server.Client().CutOutAsync(Picture);
+        CutoutReport report = await server.Client().Cutouts.CutOutAsync(Picture);
 
         Assert.Equal(RefusalTypes.Engine, report.Failure!.Type);
     }
@@ -62,7 +62,7 @@ public sealed class CutoutTests
             ScriptedServer.IsGone(),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfCutout("cut")));
 
-        CutoutReport report = await server.Client().CutOutAsync(Picture);
+        CutoutReport report = await server.Client().Cutouts.CutOutAsync(Picture);
 
         Assert.Equal(CutoutState.Cut, report.State);
     }
@@ -80,7 +80,7 @@ public sealed class CutoutTests
             },
             ScriptedServer.Answers(HttpStatusCode.NoContent));
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => server.Client().CutOutAsync(Picture, cancellationToken: source.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => server.Client().Cutouts.CutOutAsync(Picture, cancellationToken: source.Token));
 
         Assert.Equal((HttpMethod.Delete, server.Requests[0].Address), (server.Requests[^1].Method, server.Requests[^1].Address));
     }
@@ -93,7 +93,7 @@ public sealed class CutoutTests
     {
         ScriptedServer server = new(() => new HttpResponseMessage { Content = new ByteArrayContent(Picture) });
 
-        byte[]? read = await server.Client().ReadSilhouetteAsync(Id, 2, form);
+        byte[]? read = await server.Client().Cutouts.ReadSilhouetteAsync(Id, 2, form);
 
         Assert.Equal(Picture, read);
         Assert.Equal($"/cutouts/{Id:D}/{path}", server.Requests[0].Address);
@@ -104,8 +104,8 @@ public sealed class CutoutTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NotFound, Reports.Missing));
 
-        Assert.Null(await server.Client().FindCutoutAsync(Id));
-        Assert.Null(await server.Client().ReadSilhouetteAsync(Id, 1));
-        Assert.False(await server.Client().TryRemoveCutoutAsync(Id));
+        Assert.Null(await server.Client().Cutouts.FindAsync(Id));
+        Assert.Null(await server.Client().Cutouts.ReadSilhouetteAsync(Id, 1));
+        Assert.False(await server.Client().Cutouts.TryRemoveAsync(Id));
     }
 }

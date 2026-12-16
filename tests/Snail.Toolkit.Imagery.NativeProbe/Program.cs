@@ -26,21 +26,21 @@ await using ServiceProvider services = new ServiceCollection()
 
 IImageryClient imagery = services.GetRequiredService<IImageryClient>();
 
-DrawingReport report = await imagery.DrawAsync(new DrawingRequest { Prompt = "a lemon", Seeds = [7], Urgency = Urgency.High });
-byte[]? picture = await imagery.ReadPictureAsync(report.Id, 1);
-bool isRemoved = await imagery.TryRemoveDrawingAsync(report.Id);
+DrawingReport report = await imagery.Drawings.DrawAsync(new DrawingRequest { Prompt = "a lemon", Seeds = [7], Urgency = Urgency.High });
+byte[]? picture = await imagery.Drawings.ReadPictureAsync(report.Id, 1);
+bool isRemoved = await imagery.Drawings.TryRemoveAsync(report.Id);
 
 string sentDrawing = answers.Sent;
-CutoutReport cutout = await imagery.CutOutAsync(new byte[] { 1, 2, 3 }, new CutoutRequest { Boxes = [new PictureBox(0.1, 0.2, 0.3, 0.4)] });
+CutoutReport cutout = await imagery.Cutouts.CutOutAsync(new byte[] { 1, 2, 3 }, new CutoutRequest { Boxes = [new PictureBox(0.1, 0.2, 0.3, 0.4)] });
 
 string sentCutout = answers.Sent;
-DrawingReport edited = await imagery.EditAsync([new byte[] { 1, 2, 3 }], new DrawingRequest { Prompt = "the lemon of the photo" });
+DrawingReport edited = await imagery.Drawings.EditAsync([new byte[] { 1, 2, 3 }], new DrawingRequest { Prompt = "the lemon of the photo" });
 
 string sentEditing = answers.Sent;
-EnlargementReport enlargement = await imagery.EnlargeAsync(new byte[] { 1, 2, 3 }, new EnlargementRequest { Scale = 3 });
+EnlargementReport enlargement = await imagery.Enlargements.EnlargeAsync(new byte[] { 1, 2, 3 }, new EnlargementRequest { Scale = 3 });
 
 string sentEnlargement = answers.Sent;
-IReadOnlyList<ImageryModel> models = await imagery.GetModelsAsync();
+IReadOnlyList<ImageryModel> models = await imagery.Models.GetAllAsync();
 
 bool isWritten = sentDrawing.Contains("\"urgency\":\"high\"", StringComparison.Ordinal)
     && sentDrawing.Contains("\"seeds\":[7]", StringComparison.Ordinal)

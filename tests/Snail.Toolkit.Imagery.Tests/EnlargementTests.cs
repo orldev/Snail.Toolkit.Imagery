@@ -15,7 +15,7 @@ public sealed class EnlargementTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfEnlargement("waiting", Id)));
 
-        EnlargementReport report = await server.Client().StartEnlargementAsync(Id, Picture, new EnlargementRequest { Scale = 4 });
+        EnlargementReport report = await server.Client().Enlargements.StartAsync(Id, Picture, new EnlargementRequest { Scale = 4 });
 
         (HttpMethod method, string address, string body) = Assert.Single(server.Requests);
 
@@ -36,7 +36,7 @@ public sealed class EnlargementTests
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfEnlargement("enlarged")));
         Heard<EnlargementReport> heard = new();
 
-        await server.Client().EnlargeAsync(Picture, progress: heard);
+        await server.Client().Enlargements.EnlargeAsync(Picture, progress: heard);
 
         Assert.Contains("\"scale\":2", server.Requests[0].Body, StringComparison.Ordinal);
         Assert.Equal([EnlargementState.Waiting, EnlargementState.Enlarging, EnlargementState.Enlarged], heard.Reports.Select(report => report.State));
@@ -47,7 +47,7 @@ public sealed class EnlargementTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfEnlargement("failed")));
 
-        EnlargementReport report = await server.Client().EnlargeAsync(Picture);
+        EnlargementReport report = await server.Client().Enlargements.EnlargeAsync(Picture);
 
         Assert.Equal(RefusalTypes.Engine, report.Failure!.Type);
     }
@@ -58,7 +58,7 @@ public sealed class EnlargementTests
     {
         ScriptedServer server = new(ScriptedServer.IsGone(), ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfEnlargement("enlarged")));
 
-        EnlargementReport report = await server.Client().EnlargeAsync(Picture);
+        EnlargementReport report = await server.Client().Enlargements.EnlargeAsync(Picture);
 
         Assert.Equal(EnlargementState.Enlarged, report.State);
         Assert.Equal(server.Requests[0].Address, server.Requests[1].Address);
@@ -78,7 +78,7 @@ public sealed class EnlargementTests
             },
             ScriptedServer.Answers(HttpStatusCode.NoContent));
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => server.Client().EnlargeAsync(Picture, cancellationToken: source.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => server.Client().Enlargements.EnlargeAsync(Picture, cancellationToken: source.Token));
 
         Assert.Equal((HttpMethod.Delete, server.Requests[0].Address), (server.Requests[^1].Method, server.Requests[^1].Address));
     }
@@ -90,7 +90,7 @@ public sealed class EnlargementTests
     {
         ScriptedServer server = new(() => new HttpResponseMessage { Content = new ByteArrayContent(Picture) });
 
-        byte[]? read = await server.Client().ReadEnlargementAsync(Id, form);
+        byte[]? read = await server.Client().Enlargements.ReadPictureAsync(Id, form);
 
         Assert.Equal(Picture, read);
         Assert.Equal($"/enlargements/{Id:D}/{path}", server.Requests[0].Address);
@@ -101,8 +101,8 @@ public sealed class EnlargementTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.NotFound, Reports.Missing));
 
-        Assert.Null(await server.Client().FindEnlargementAsync(Id));
-        Assert.Null(await server.Client().ReadEnlargementAsync(Id));
-        Assert.False(await server.Client().TryRemoveEnlargementAsync(Id));
+        Assert.Null(await server.Client().Enlargements.FindAsync(Id));
+        Assert.Null(await server.Client().Enlargements.ReadPictureAsync(Id));
+        Assert.False(await server.Client().Enlargements.TryRemoveAsync(Id));
     }
 }

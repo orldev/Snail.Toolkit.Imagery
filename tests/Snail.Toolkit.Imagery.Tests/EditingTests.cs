@@ -17,7 +17,7 @@ public sealed class EditingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting", Id)));
 
-        DrawingReport report = await server.Client().StartEditingAsync(Id, Photos, Request);
+        DrawingReport report = await server.Client().Drawings.StartEditingAsync(Id, Photos, Request);
 
         (HttpMethod method, string address, string body) = Assert.Single(server.Requests);
 
@@ -38,7 +38,7 @@ public sealed class EditingTests
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawing")),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn")));
 
-        DrawingReport report = await server.Client().EditAsync(Photos, Request);
+        DrawingReport report = await server.Client().Drawings.EditAsync(Photos, Request);
 
         Assert.Equal(DrawingState.Drawn, report.State);
         Assert.Equal(server.Requests[0].Address, server.Requests[1].Address);
@@ -59,7 +59,7 @@ public sealed class EditingTests
             },
             ScriptedServer.Answers(HttpStatusCode.NoContent));
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => server.Client().EditAsync(Photos, Request, cancellationToken: source.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => server.Client().Drawings.EditAsync(Photos, Request, cancellationToken: source.Token));
 
         Assert.Equal((HttpMethod.Delete, server.Requests[0].Address), (server.Requests[^1].Method, server.Requests[^1].Address));
     }
@@ -72,8 +72,8 @@ public sealed class EditingTests
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting")));
         IReadOnlyList<ReadOnlyMemory<byte>> photos = [.. Enumerable.Repeat(Photos[0], count)];
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => server.Client().EditAsync(photos, Request));
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => server.Client().StartEditingAsync(Id, photos, Request));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => server.Client().Drawings.EditAsync(photos, Request));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => server.Client().Drawings.StartEditingAsync(Id, photos, Request));
 
         Assert.Empty(server.Requests);
     }
