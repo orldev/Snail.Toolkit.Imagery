@@ -2,7 +2,7 @@
 
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
     <PackageVersion Include="Snail.Toolkit.HttpBuilder.Extensions" Version="0.4.1" />
   </ItemGroup>
 
