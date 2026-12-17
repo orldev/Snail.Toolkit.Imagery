@@ -1,11 +1,15 @@
 # Snail.Toolkit.Imagery
 
-Typed client of Snail Imagery, the picture server: draws from words, draws from photos, cuts things out of pictures,
-makes pictures larger, turns them and words about them into vectors, waits for the work and reads what came of it. The server runs the models on a Mac of your own; it lives in
-[Snail.MCP.Imagery](https://github.com/orldev/Snail.MCP.Imagery).
+Typed .NET client of Snail Imagery, a server that runs image models on a Mac of your own. It draws from words and from
+photos, cuts things out of pictures, makes pictures larger, and turns pictures and texts into vectors. The client sends
+the work, waits for it through restarts and lost connections, and reads the result. Native AOT ready.
 
-```csharp
-services.AddImagery(configuration);   // the "Imagery" section
+It needs a running Snail Imagery server: its address and a key the server gave this client.
+
+## Install
+
+```bash
+dotnet add package Snail.Toolkit.Imagery
 ```
 
 ```json
@@ -13,11 +17,27 @@ services.AddImagery(configuration);   // the "Imagery" section
 ```
 
 ```csharp
+using Snail.Toolkit.Imagery.Extensions;
+
+services.AddImagery(configuration);   // the "Imagery" section, checked at startup
+```
+
+| Setting | Default | What it is |
+| --- | --- | --- |
+| `Address` | required | an http or https address |
+| `ApiKey` | required | latin letters and digits |
+| `Timeout` | 100 s | one HTTP call, sending included; has to be longer than 50 s |
+| `RetryTimeout` | 1 min | how long a silent server is waited out; zero gives up at once |
+
+## Draw
+
+```csharp
 public sealed class Covers(IImageryClient imagery)
 {
     public async Task<byte[]?> DrawAsync(string prompt, CancellationToken cancellationToken)
     {
-        DrawingReport report = await imagery.Drawings.DrawAsync(new DrawingRequest { Prompt = prompt, Width = 1024, Height = 768 }, cancellationToken: cancellationToken);
+        DrawingRequest request = new() { Prompt = prompt, Width = 1024, Height = 768 };
+        DrawingReport report = await imagery.Drawings.DrawAsync(request, cancellationToken: cancellationToken);
 
         if (report.State != DrawingState.Drawn)
             throw new InvalidOperationException(report.Failure?.Message);
@@ -30,16 +50,20 @@ public sealed class Covers(IImageryClient imagery)
 }
 ```
 
-Drawing from photos takes the bytes of one to three PNG, JPEG or WebP files and words about them. What comes of it is a
-drawing like any other, read and removed in the same way:
+Drawings, cutouts and enlargements all go this way: ask, check the state, read, remove. The server keeps pictures until
+`ExpiresAt` of the report. Without a size a picture is 1024 by 1024.
+
+**From photos.** One to three PNG, JPEG or WebP files and words about them. The result is a drawing like any other; without
+a size it keeps the shape of the first photo. The server needs a model whose purpose is `ModelPurpose.Editing`.
 
 ```csharp
 DrawingRequest request = new() { Prompt = "The car of the first photo on the mountain road of the second, at dusk" };
 DrawingReport report = await imagery.Drawings.EditAsync([car, road], request, cancellationToken: cancellationToken);
 ```
 
-Cutting out takes the bytes of one such file. Without boxes it finds the subject of the picture, with boxes
-the thing inside each:
+## Cut out
+
+Without boxes it finds the subject of the picture, with boxes the thing inside each. Box sides are fractions of the picture.
 
 ```csharp
 CutoutRequest windows = new() { Boxes = [new Box(Left: 0.31, Top: 0.22, Right: 0.48, Bottom: 0.41)] };
@@ -49,41 +73,51 @@ foreach (Silhouette window in report.Silhouettes)
 {
     byte[]? mask = await imagery.Cutouts.ReadSilhouetteAsync(report.Id, window.Number, SilhouetteVariant.Mask, cancellationToken);
 }
-
-await imagery.Cutouts.TryRemoveAsync(report.Id, cancellationToken);
 ```
 
-Enlarging makes every side two to four times longer, and a model draws the details that were too small to see:
+A silhouette is read as the thing on transparency, as a grey mask or as a small JPEG. Its `Number` is the number of its box; a box
+with nothing in it has no silhouette. `Coverage` says how much of the box is filled, so you decide what is too little.
+
+## Enlarge
+
+Every side becomes two to four times longer, and a model draws the missing details.
 
 ```csharp
 EnlargementReport report = await imagery.Enlargements.EnlargeAsync(photo, new EnlargementRequest { Scale = 4 }, cancellationToken: cancellationToken);
 byte[]? larger = await imagery.Enlargements.ReadPictureAsync(report.Id, cancellationToken: cancellationToken);
-
-await imagery.Enlargements.TryRemoveAsync(report.Id, cancellationToken);
 ```
 
-Embedding turns a batch of up to 64 pictures into vectors, near each other when the pictures are alike:
+The details are made up: lettering too small to read becomes other letters. Transparency comes back white.
+
+## Search by meaning
+
+Up to 64 pictures or texts become vectors of length 1, so the sum of the products of two is their cosine.
 
 ```csharp
-EmbeddingReport report = await imagery.Embeddings.EmbedAsync(pictures, cancellationToken: cancellationToken);
+EmbeddingReport pictures = await imagery.Embeddings.EmbedAsync(files, cancellationToken: cancellationToken);
 
-foreach (Embedding embedding in report.Embeddings)
-{
-    if (embedding.Failure is null)
-        Keep(files[embedding.Number - 1], embedding.Vector, report.Model, report.Revision);
-}
-```
+foreach (Embedding embedding in pictures.Embeddings.Where(embedding => embedding.Failure is null))
+    Keep(embedding.Number, embedding.Vector, pictures.Model, pictures.Revision);
 
-Words become vectors that lie near the pictures they describe, so a text finds pictures:
-
-```csharp
-TextEmbeddingRequest words = new() { Texts = ["a red dress on a white wall"], Model = report.Model };
+TextEmbeddingRequest words = new() { Texts = ["a red dress on a white wall"], Model = pictures.Model };
 EmbeddingReport asked = await imagery.Embeddings.EmbedTextAsync(words, cancellationToken);
 ```
 
-The server forgets finished work. A program that wants to know later how a picture was made keeps a history of its own: it
-registers an `IHistoryStore`, and the client hands it an entry after every drawing, editing, cutout and enlargement that ended with
-pictures. Where the entries lie is up to the program, a table of its database or a file:
+- Only vectors of the same `Model` and `Revision` compare: keep both beside the vector.
+- A text is never as close to a picture as another picture is. Take the nearest ones; do not reuse a threshold found for pictures.
+- Nothing stays on the server. While it is busy the call asks again, for minutes at times: pass a token that ends when you
+  stop waiting.
+
+## Models
+
+`Models.GetAllAsync` says what each model is for, whether it is installed and who uses it. With a key that may manage
+models, `InstallAsync` downloads one, `AddAsync` puts one of Hugging Face on the list and `TryRemoveAsync` deletes one; a
+model others use is refused with `ErrorTypes.InUse` unless `evenIfUsed` is set.
+
+## Keep a history
+
+The server forgets finished work. Register an `IHistoryStore`, and the client hands it an entry after every drawing, cutout
+and enlargement that ended with pictures:
 
 ```csharp
 internal sealed class WorkHistory(IDbContextFactory<AppDatabase> databases) : IHistoryStore
@@ -97,66 +131,39 @@ internal sealed class WorkHistory(IDbContextFactory<AppDatabase> databases) : IH
     }
 }
 
-services.AddDbContextFactory<AppDatabase>(options => options.UseNpgsql(connection));
 services.AddSingleton<IHistoryStore, WorkHistory>();
-services.AddImagery(configuration);
-
-Guid? drawing = PictureMark.Find(await File.ReadAllBytesAsync("cover.png", cancellationToken))?.Drawing;    // the id to look for
 ```
 
-The client has a part for each kind of work: `Drawings`, `Cutouts`, `Enlargements`, `Embeddings`, and `Models` for what does the work. Each can be handed on alone:
-a class that only cuts takes an `ICutouts` in its constructor, since `AddImagery` registers every part beside the client.
+- Entries may arrive side by side, so do not share one `DbContext`.
+- A store that fails is a warning in the log; the pictures are answered in any case.
+- Work followed with `StartAsync` and `FindAsync` is not recorded by itself: make the entry with `HistoryEntry.Of`.
+- `PictureMark.Find(bytes)?.Drawing` reads from a drawn PNG the id of its drawing. The prompt is not in the file.
 
-## What to know
+## When something goes wrong
 
-- **The client picks the id.** `StartAsync(id, …)` of `Drawings`, `Cutouts` and `Enlargements`, and `Drawings.StartEditingAsync(id, …)`, can be
-  sent again after a lost answer: the server finds the work it has instead of starting a second one. Keep the id with your own record, and the
-  work survives a restart of your program too: ask `FindAsync(id)`.
-- **The size may be left out.** From words alone a picture is then 1024 by 1024; from photos it keeps the shape of the first one.
-- **Photos need a model that edits.** The server picks its usual one; a name in `DrawingRequest.Model` has to be of a model whose
-  purpose is `ModelPurpose.Editing`. A server whose `Models.GetAllAsync` lists none takes no photos.
-- **One work at a time.** Everything asked for waits in one line; `Urgency` decides who goes first and
-  `QueuedAhead` of the report says how many are before you. A drawing from photos or an enlargement gives way to urgent work, twice at most: its state
-  goes back to waiting, and it begins anew after that.
-- **Failed work is an answer, not an exception.** `Failure` of the report carries the reason. An
-  `ImageryException` means the server refused the call itself: `Error.Type` is a word of `ErrorTypes` to branch on.
-- **What a cutout gives.** Every file is as large as the picture turned the right way up: the thing on transparency, its
-  grey mask, or a small JPEG. `Silhouette.Number` is the number of its box; a box with nothing in it has no silhouette.
-  `Coverage` says how much of the box is filled, so a caller decides what is too little.
-- **What an enlargement gives.** The same picture with sharper edges and surfaces, at most `EnlargementLimits.MaxPixels` of it. What the small picture does not
-  show is made up: lettering too small to read becomes other letters. What was transparent comes back on white. A megapixel of the result takes about 12 seconds.
-- **What an embedding gives.** A vector of length 1 for each picture, so the sum of the products of two is the cosine between them.
-  Only vectors of the same `Model` and `Revision` compare: keep both with the vectors, and name the model in the request. A picture that
-  cannot be read has its own `Failure` and does not stop the others.
-- **A text and a picture are never as close as two pictures.** The right text gives a low cosine as well, only a higher one than the wrong text: take the
-  nearest pictures, and do not hold texts to a bound found for pictures. Say what a picture shows; any language will do.
-- **Embedding does not stand in line** and leaves nothing on the server to remove. While the server has no room for it, such as during a drawing
-  from photos, `EmbedAsync` and `EmbedTextAsync` ask again for as long as it takes, minutes at times: give it a token that ends when you no longer wait.
-- **The history is yours.** `Kind` of an entry says what was done, and the rest how: the model and its revision, the words, steps and seeds of a drawing, the
-  boxes of a cutout, the scale of an enlargement. The pictures it began with are not in it, since the client sees their bytes and not where they lie: the `Id` is that of
-  the report, so a program adds to the entry what it knows itself. `DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` record by themselves, and a program that
-  follows its work with `StartAsync` and `FindAsync` makes the entry with `HistoryEntry.Of`. A cutout that found nothing has no entry, and neither has an embedding. A store that fails is a warning in the log: the pictures are answered in any case.
-  Works that end side by side are handed to the store side by side, so it takes a `DbContext` of its own for each entry and does not share one. A drawn PNG names its drawing
-  and no words, so it can be handed on; `PictureMark.Find` reads that name until some program writes the picture anew.
-- **A picture that is sent has at most `ImageryLimits.MaxPictureBytes`**, 50 MB: a larger one is an `ArgumentOutOfRangeException` before anything is sent.
-- **The words of one request have at most 100 000 characters together**, or it is the same exception. Within that the server has the last word: past
-  `DrawingLimits.MaxPromptLength`, `EmbeddingLimits.MaxTexts` or `EmbeddingLimits.MaxTextLength` it answers with an `ImageryException` of type `arguments`.
-- **`ImageryOptions.Timeout` covers the sending too.** Its 100 seconds are enough for 50 MB at 4 Mbit/s, and for three such photos at 12. On a slower line set it
-  longer: a call that times out is taken for an outage and sends its files again from the beginning.
-- **Pictures are kept for a limited time**, until `ExpiresAt` of the report. Read them, then remove the work.
-- **`DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` wait out a server that goes down under them** for `ImageryOptions.RetryTimeout`, a minute from its first
-  silence unless set, and the first call is waited out too: a server that is off is reported once that time is over. Cancelling them
-  removes the work from the server, and so does an exception of the `IProgress` they report to while it is unfinished; after an outage it stays there, and the exception names it: `exception.Data["WorkId"]` is the `Guid` to ask `FindAsync` for once the server is back. `ReadPictureAsync`,
-  `ReadSilhouetteAsync`, `EmbedAsync`, `EmbedTextAsync` and `Models.InstallAsync` wait in the same way, and every silence is logged once when it begins and once when it ends.
-- **No standard resilience handler.** The server holds a question for up to 50 seconds, and `AddStandardResilienceHandler` ends a try
-  after 10. `DrawAsync`, `EditAsync`, `CutOutAsync`, `EnlargeAsync`, `EmbedAsync`, `EmbedTextAsync` and `Models.InstallAsync` ask again by themselves; a handler of your own has to let one try last as
-  long as `ImageryOptions.Timeout`.
-- **Models come and go.** `Models.GetAllAsync` says what each is for, which are installed, what each takes, who uses it and, in `UnusedSince`, whether
-  nobody does; `Models.GetUnlistedAsync` names the weights on the server's disk that are of none of them. With a key that may
-  manage models, `Models.InstallAsync` downloads one and `Models.TryRemoveAsync` deletes it; a model others still use is
-  refused with `ErrorTypes.InUse` and their names, unless `evenIfUsed` is set. `Models.AddAsync` puts another model of Hugging Face on the list: the server finds its size and its license
-  by itself, and refuses one it cannot run or one whose license forbids products. A model for something this version of the library does
-  not know yet has the purpose `ModelPurpose.Unknown`.
+| What happens | What you get |
+| --- | --- |
+| the work failed | a report with `Failure`, not an exception |
+| the server refused the call | `ImageryException`; branch on `Error.Type`, a word of `ErrorTypes` |
+| a picture or a batch to embed over 50 MB, or over 100 000 characters of text in one request | `ArgumentOutOfRangeException`, before anything is sent |
+| the server is silent longer than `RetryTimeout` | the error of the last try; a drawing, cutout or enlargement leaves its id in `exception.Data["WorkId"]` |
+| you cancel, or your `IProgress` throws | the unfinished work is removed from the server |
 
-The public API: [docs/reference](docs/reference). Built on [Snail.Sdk](https://github.com/orldev/Snail.Sdk): the rules,
-the public API kept in `src/PublicAPI.*.txt`, validation against the last release, the shared workflows.
+After an outage that work stays on the server: ask `FindAsync` for that id once it is back. To survive a restart of your own
+program, choose the id yourself and keep it: `StartAsync(id, …)` sent twice starts the work once.
+
+## Good to know
+
+- **All work but embedding waits in one line.** `Urgency` decides who goes first, `QueuedAhead` says how many are before
+  you. Editing and enlarging may give way to urgent work, twice at most, and then begin anew.
+- **No `AddStandardResilienceHandler`.** It ends a try after 10 seconds, and the server holds a question for up to 50. The
+  client retries by itself; a handler of your own has to let one try last as long as `Timeout`.
+- **On a slow line raise `Timeout`.** 100 seconds are enough for 50 MB at 4 Mbit/s. A call that times out is taken for an
+  outage and sends its files again.
+- **Take only the part you need.** `IDrawings`, `ICutouts`, `IEnlargements`, `IEmbeddings` and `IModels` are registered
+  beside `IImageryClient`.
+
+Every type and member is in
+[the API reference](https://orldev.github.io/Snail.Toolkit.Imagery/reference/Snail.Toolkit.Imagery/). Built on
+[Snail.Sdk](https://github.com/orldev/Snail.Sdk), released under the
+[MIT license](https://github.com/orldev/Snail.Toolkit.Imagery/blob/master/LICENSE).
