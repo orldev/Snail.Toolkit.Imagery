@@ -1,9 +1,10 @@
 using System.Globalization;
+using Snail.Toolkit.Imagery.History;
 
 namespace Snail.Toolkit.Imagery.Cutouts;
 
 /// <summary><see cref="ICutouts"/> at /cutouts of the server.</summary>
-internal sealed class RemoteCutouts(HttpTransport transport) : ICutouts
+internal sealed class RemoteCutouts(HttpTransport transport, HistoryRecorder history) : ICutouts
 {
     /// <inheritdoc/>
     public async Task<CutoutReport> CutOutAsync(
@@ -13,14 +14,20 @@ internal sealed class RemoteCutouts(HttpTransport transport) : ICutouts
         CancellationToken cancellationToken = default)
     {
         Guid id = Guid.CreateVersion7();
+        CutoutRequest asked = request ?? new CutoutRequest();
 
-        return await transport.FollowAsync(
-            token => StartAsync(id, picture, request ?? new CutoutRequest(), token),
-            report => report.State is CutoutState.Waiting or CutoutState.Cutting,
+        CutoutReport report = await transport.FollowAsync(
+            token => StartAsync(id, picture, asked, token),
+            followed => followed.State is CutoutState.Waiting or CutoutState.Cutting,
             token => FindAsync(id, ImageryLimits.MaxWait, token),
             AddressOf(id),
             progress,
             cancellationToken).ConfigureAwait(false);
+
+        if (report.Silhouettes.Count > 0)
+            await history.RecordAsync(HistoryEntry.Of(asked, report), cancellationToken).ConfigureAwait(false);
+
+        return report;
     }
 
     /// <inheritdoc/>

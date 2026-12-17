@@ -27,8 +27,18 @@ public interface IModels
     /// <remarks>The key has to allow managing models.</remarks>
     Task<ImageryModel> StartInstallingAsync(string name, CancellationToken cancellationToken = default);
 
+    /// <summary>Puts a model of Hugging Face on the list of the server, where <see cref="InstallAsync"/> finds it by its name; one already there stays as it is.</summary>
+    /// <remarks>
+    /// The key has to allow managing models. A model the server cannot run is refused with <see cref="RefusalTypes.Arguments"/>, and one
+    /// whose license forbids products with <see cref="RefusalTypes.License"/>.
+    /// </remarks>
+    Task<ImageryModel> AddAsync(ModelAddition addition, CancellationToken cancellationToken = default);
+
+    /// <summary>The weights on the server's disk that are of no model on its list, the largest first.</summary>
+    Task<IReadOnlyList<UnlistedModel>> GetUnlistedAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Deletes the weights of a model, or stops their download; false when the server has neither.</summary>
-    /// <remarks>The key has to allow managing models. A model with work in the line stays in any case.</remarks>
+    /// <remarks>The key has to allow managing models. A model with work in the line stays in any case, and one that was added leaves the list too.</remarks>
     /// <param name="name">The model.</param>
     /// <param name="evenIfUsed">Removes it although others use it; otherwise that is a refusal of type <see cref="RefusalTypes.InUse"/> that names them.</param>
     /// <param name="cancellationToken">Stops the asking.</param>

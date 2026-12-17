@@ -81,7 +81,27 @@ TextEmbeddingRequest words = new() { Texts = ["a red dress on a white wall"], Mo
 EmbeddingReport asked = await imagery.Embeddings.EmbedTextAsync(words, cancellationToken);
 ```
 
-The client has a part for each kind of work: `Drawings`, `Cutouts`, `Enlargements`, `Embeddings`, and `Models` for what does it. Each can be handed on alone:
+The server forgets finished work. A program that wants to know later how a picture was made keeps a history of its own: it
+registers an `IHistoryStore`, and the client hands it an entry after every drawing, editing, cutout and enlargement that ended with
+pictures. Where the entries lie is up to the program, a table of its database or a file:
+
+```csharp
+internal sealed class WorkHistory(AppDatabase database) : IHistoryStore
+{
+    public async Task AddAsync(HistoryEntry entry, CancellationToken cancellationToken)
+    {
+        database.History.Add(entry);
+        await database.SaveChangesAsync(cancellationToken);
+    }
+}
+
+services.AddScoped<IHistoryStore, WorkHistory>();
+services.AddImagery(configuration);
+
+Guid? drawing = PictureMark.Find(await File.ReadAllBytesAsync("cover.png", cancellationToken))?.Drawing;    // the id to look for
+```
+
+The client has a part for each kind of work: `Drawings`, `Cutouts`, `Enlargements`, `Embeddings`, and `Models` for what does the work. Each can be handed on alone:
 a class that only cuts takes an `ICutouts`.
 
 ## What to know
@@ -93,7 +113,8 @@ a class that only cuts takes an `ICutouts`.
 - **Photos need a model that edits.** The server picks its usual one; a name in `DrawingRequest.Model` has to be of a model whose
   purpose is `ModelPurpose.Editing`. A server whose `Models.GetAllAsync` lists none takes no photos.
 - **One work at a time.** Everything asked for waits in one line; `Urgency` decides who goes first and
-  `Ahead` of the report says how many are before you.
+  `Ahead` of the report says how many are before you. A drawing from photos or an enlargement gives way to urgent work, twice at most: its state
+  goes back to waiting, and it begins anew after that.
 - **Failed work is an answer, not an exception.** `Failure` of the report carries the reason. An
   `ImageryException` means the server refused the call itself: `Refusal.Type` is a word of `RefusalTypes` to branch on.
 - **What a cutout gives.** Every file is as large as the picture turned the right way up: the thing on transparency, its
@@ -108,6 +129,11 @@ a class that only cuts takes an `ICutouts`.
   nearest pictures, and do not hold texts to a bound found for pictures. Say what a picture shows; any language will do.
 - **Embedding does not stand in line** and leaves nothing on the server to remove. While the server has no room for it, such as during a drawing
   from photos, `EmbedAsync` and `EmbedTextAsync` ask again for as long as it takes, minutes at times: give it a token that ends when you no longer wait.
+- **The history is yours.** `Kind` of an entry says what was done, and the rest how: the model and its revision, the words, steps and seeds of a drawing, the
+  boxes of a cutout, the scale of an enlargement. The pictures it began with are not in it, since the client sees their bytes and not where they lie: the `Id` is that of
+  the report, so a program adds to the entry what it knows itself. `DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` record by themselves, and a program that
+  follows its work with `StartAsync` and `FindAsync` makes the entry with `HistoryEntry.Of`. A cutout that found nothing has no entry, and neither has an embedding. A store that fails is a warning in the log: the pictures are answered in any case. A drawn PNG names its drawing
+  and no words, so it can be handed on; `PictureMark.Find` reads that name until some program writes the picture anew.
 - **Pictures are kept for a limited time**, until `KeptUntil` of the report. Read them, then remove the work.
 - **`DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` wait out a server that goes down under them** for `ImageryOptions.RetryTimeout`, a minute from its first
   silence unless set, and the first call is waited out too: a server that is off is reported once that time is over. Cancelling them
@@ -116,9 +142,11 @@ a class that only cuts takes an `ICutouts`.
 - **No standard resilience handler.** The server holds a question for up to 50 seconds, and `AddStandardResilienceHandler` ends a try
   after 10. `DrawAsync`, `EditAsync`, `CutOutAsync`, `EnlargeAsync`, `EmbedAsync`, `EmbedTextAsync` and `Models.InstallAsync` ask again by themselves; a handler of your own has to let one try last as
   long as `ImageryOptions.Timeout`.
-- **Models come and go.** `Models.GetAllAsync` says what each is for, which are installed, what each takes and who uses it. With a key that may
+- **Models come and go.** `Models.GetAllAsync` says what each is for, which are installed, what each takes, who uses it and, in `UnusedSince`, whether
+  nobody does; `Models.GetUnlistedAsync` names the weights on the server's disk that are of none of them. With a key that may
   manage models, `Models.InstallAsync` downloads one and `Models.TryRemoveAsync` deletes it; a model others still use is
-  refused with `RefusalTypes.InUse` and their names, unless `evenIfUsed` is set. A model for something this version of the library does
+  refused with `RefusalTypes.InUse` and their names, unless `evenIfUsed` is set. `Models.AddAsync` puts another model of Hugging Face on the list: the server finds its size and its license
+  by itself, and refuses one it cannot run or one whose license forbids products. A model for something this version of the library does
   not know yet has the purpose `ModelPurpose.Unknown`.
 
 The public API: [docs/reference](docs/reference). Built on [Snail.Sdk](https://github.com/orldev/Snail.Sdk): the rules,

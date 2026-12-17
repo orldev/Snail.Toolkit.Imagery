@@ -5,6 +5,7 @@ using Snail.Toolkit.Imagery.Cutouts;
 using Snail.Toolkit.Imagery.Drawings;
 using Snail.Toolkit.Imagery.Embeddings;
 using Snail.Toolkit.Imagery.Enlargements;
+using Snail.Toolkit.Imagery.History;
 using Snail.Toolkit.Imagery.Models;
 
 namespace Snail.Toolkit.Imagery;
@@ -19,17 +20,25 @@ public sealed class ImageryClient : IImageryClient
     /// <param name="options">How long a silent server is waited out.</param>
     /// <param name="time">Measures the silence; the clock of the system when null.</param>
     /// <param name="logger">Told when the server falls silent and when it is back; nobody when null.</param>
-    public ImageryClient(HttpClient http, IOptions<ImageryOptions> options, TimeProvider? time = null, ILogger<ImageryClient>? logger = null)
+    /// <param name="history">Where finished work is recorded; nowhere when null.</param>
+    public ImageryClient(
+        HttpClient http,
+        IOptions<ImageryOptions> options,
+        TimeProvider? time = null,
+        ILogger<ImageryClient>? logger = null,
+        IHistoryStore? history = null)
     {
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(options);
 
-        RetryPolicy retries = new(options.Value.RetryTimeout, time ?? TimeProvider.System, logger ?? NullLogger<ImageryClient>.Instance);
+        ILogger told = logger ?? NullLogger<ImageryClient>.Instance;
+        RetryPolicy retries = new(options.Value.RetryTimeout, time ?? TimeProvider.System, told);
+        HistoryRecorder recorder = new(history, told);
 
         _transport = new HttpTransport(http, retries);
-        Drawings = new RemoteDrawings(_transport);
-        Cutouts = new RemoteCutouts(_transport);
-        Enlargements = new RemoteEnlargements(_transport);
+        Drawings = new RemoteDrawings(_transport, recorder);
+        Cutouts = new RemoteCutouts(_transport, recorder);
+        Enlargements = new RemoteEnlargements(_transport, recorder);
         Embeddings = new RemoteEmbeddings(_transport);
         Models = new RemoteModels(_transport);
     }

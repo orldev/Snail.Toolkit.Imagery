@@ -28,7 +28,7 @@ The picture server: its drawings, cutouts, enlargements and embeddings, its mode
 | `IEmbeddings Embeddings { get; }` | Pictures turned into vectors, to compare them and search among them. |
 | `IEnlargements Enlargements { get; }` | Pictures made larger. |
 | `IModels Models { get; }` | The models that do the work. |
-| `ImageryClient(HttpClient http, IOptions<ImageryOptions> options, TimeProvider? time = null, ILogger<ImageryClient>? logger = null)` | A client over `http`, whose address, key and timeout are already set. |
+| `ImageryClient(HttpClient http, IOptions<ImageryOptions> options, TimeProvider? time = null, ILogger<ImageryClient>? logger = null, IHistoryStore? history = null)` | A client over `http`, whose address, key and timeout are already set. |
 | `Task<ImageryStatus> GetStatusAsync(CancellationToken cancellationToken = default)` | The state of the server. |
 
 ### class ImageryException
@@ -113,6 +113,7 @@ The words of `Type`.
 | `const string InUse` | Somebody still uses the model, so it is not removed. |
 | `const string Internal` | The server failed in a way it did not foresee; also what a body without a refusal reads as. |
 | `const string Interrupted` | The server was stopped in the middle of the work too many times. |
+| `const string License` | The license of the model forbids products, or the server cannot tell what it allows. |
 | `const string NoSpace` | The server's disk has no room for the model. |
 | `const string NotFound` | There is no such work, picture or model, or it belongs to another client. |
 | `const string NotInstalled` | The model's weights are not on the server. |
@@ -322,6 +323,18 @@ The drawings of the server: asks for them in words or with photos, follows them 
 | `Task<bool> TryRemoveAsync(Guid id, CancellationToken cancellationToken = default)` | Removes a drawing: stops it when it is unfinished and deletes its pictures; false when the server does not know it. |
 | `Task<byte[]?> ReadPictureAsync(Guid id, int number, PictureVariant variant = 0, CancellationToken cancellationToken = default)` | The bytes of a picture; null when there is no such drawing or picture. |
 
+### class PictureMark
+
+What a drawn PNG says of itself: which drawing it is of, and which picture of that drawing.
+
+| Member | Summary |
+| --- | --- |
+| `Guid Drawing { get; init; }` | The id of the drawing. |
+| `PictureMark(Guid Drawing, int Number)` | What a drawn PNG says of itself: which drawing it is of, and which picture of that drawing. |
+| `PictureMark? Find(ReadOnlySpan<byte> picture)` | The mark of a picture; null when the file has none or is no PNG. |
+| `byte[] WriteTo(ReadOnlySpan<byte> picture)` | A copy of a picture that carries this mark. |
+| `int Number { get; init; }` | The picture's number within it, from 1. |
+
 ## Snail.Toolkit.Imagery.Embeddings
 
 ### class Embedding
@@ -466,6 +479,53 @@ Registers the Imagery client over IHttpClientFactory.
 | `IServiceCollection AddImagery(this IServiceCollection services, Action<ImageryOptions> configure, Action<IHttpClientBuilder>? configureClient = null)` | Configures `ImageryOptions` in code and registers `IImageryClient` as a typed HTTP client. |
 | `IServiceCollection AddImagery(this IServiceCollection services, IConfiguration configuration, Action<IHttpClientBuilder>? configureClient = null)` | Binds `ImageryOptions` from the "Imagery" section and registers `IImageryClient` as a typed HTTP client. |
 
+## Snail.Toolkit.Imagery.History
+
+### class HistoryEntry
+
+How finished work was done, enough to do it again over the same pictures.
+
+| Member | Summary |
+| --- | --- |
+| `DateTimeOffset EndedAt { get; init; }` | When it was finished. |
+| `Guid Id { get; init; }` | The id of the work, which a drawn picture carries in its `PictureMark`. |
+| `HistoryEntry Of(CutoutRequest request, CutoutReport report)` | The entry of a finished cutout, for a program that follows its cutouts itself with `FindAsync`. |
+| `HistoryEntry Of(DrawingRequest request, DrawingReport report, int photos = 0)` | The entry of a finished drawing, for a program that follows its drawings itself with `FindAsync`. |
+| `HistoryEntry Of(EnlargementRequest request, EnlargementReport report)` | The entry of a finished enlargement, for a program that follows its enlargements itself with `FindAsync`. |
+| `HistoryEntry()` |  |
+| `IReadOnlyList<DrawnPicture> Pictures { get; set; }` | The drawn pictures, with the seed and the size of each; empty when nothing was drawn. |
+| `IReadOnlyList<PictureBox> Boxes { get; set; }` | The boxes a cutout was asked for with; empty when the subject of the picture was cut out, and for any other kind. |
+| `IReadOnlyList<Silhouette> Silhouettes { get; set; }` | What was cut out; empty when nothing was. |
+| `WorkKind Kind { get; set; }` | What was done. |
+| `int Photos { get; init; }` | How many photos an editing began with; 0 for any other kind. |
+| `int? Height { get; init; }` | Height in pixels of what was cut out or enlarged; null for drawn pictures, each of which has its own. |
+| `int? Scale { get; init; }` | How many times larger an enlargement made its picture; null for any other kind. |
+| `int? Steps { get; init; }` | Steps of the model; null when it was not drawn. |
+| `int? Width { get; init; }` | Width in pixels of what was cut out or enlarged; null for drawn pictures, each of which has its own. |
+| `string Model { get; init; }` | The name of the model that did it. |
+| `string? Engine { get; init; }` | The program that did it and its version; null when the server named none. |
+| `string? Prompt { get; init; }` | The words it was drawn from; null when it was not drawn. |
+| `string? Revision { get; init; }` | The revision of the model's weights; null when the server named none. |
+
+### interface IHistoryStore
+
+Where a program keeps how its finished work was done: a database, a file, whatever it has.
+
+| Member | Summary |
+| --- | --- |
+| `Task AddAsync(HistoryEntry entry, CancellationToken cancellationToken)` | Keeps an entry. |
+
+### enum WorkKind
+
+What was done to make the pictures of an entry.
+
+| Member | Summary |
+| --- | --- |
+| `const WorkKind Cutout` | They were cut out of a picture, by `CutOutAsync`. |
+| `const WorkKind Drawing` | They were drawn from words alone, by `DrawAsync`. |
+| `const WorkKind Editing` | They were drawn from photos and words about them, by `EditAsync`. |
+| `const WorkKind Enlargement` | A picture was made larger, by `EnlargeAsync`. |
+
 ## Snail.Toolkit.Imagery.Models
 
 ### interface IModels
@@ -475,6 +535,8 @@ The models of the server: which there are, and bringing them in and out.
 | Member | Summary |
 | --- | --- |
 | `Task<IReadOnlyList<ImageryModel>> GetAllAsync(CancellationToken cancellationToken = default)` | The models the server can run, installed or not. |
+| `Task<IReadOnlyList<UnlistedModel>> GetUnlistedAsync(CancellationToken cancellationToken = default)` | The weights on the server's disk that are of no model on its list, the largest first. |
+| `Task<ImageryModel> AddAsync(ModelAddition addition, CancellationToken cancellationToken = default)` | Puts a model of Hugging Face on the list of the server, where `InstallAsync` finds it by its name; one already there stays as it is. |
 | `Task<ImageryModel> InstallAsync(string name, IProgress<ImageryModel>? progress = null, CancellationToken cancellationToken = default)` | Downloads the weights of a model and waits for the end, whether it ends installed or with `Failure`. |
 | `Task<ImageryModel> StartInstallingAsync(string name, CancellationToken cancellationToken = default)` | Asks for the weights of a model and answers at once; one already installed or on its way stays as it is. |
 | `Task<ImageryModel?> FindAsync(string name, TimeSpan wait = default, CancellationToken cancellationToken = default)` | A model by its name; null when the server does not know it. |
@@ -487,11 +549,13 @@ A model the server can run.
 | Member | Summary |
 | --- | --- |
 | `DateTimeOffset? LastUsedAt { get; init; }` | When it last ran through this server; null when it never did. |
+| `DateTimeOffset? UnusedSince { get; init; }` | Since when nobody needs its weights, and deleting them would cost nothing; null when somebody may. |
 | `IReadOnlyList<string> SharedWith { get; set; }` | The programs that run the same weights past the server, as its operator named them. |
 | `IReadOnlyList<string> UsedBy { get; set; }` | The clients it ever ran for, by name. |
 | `ImageryModel()` |  |
 | `ModelInstallation? Installation { get; init; }` | The installation under way, or the last one when it failed; null otherwise. |
 | `ModelPurpose Purpose { get; init; }` | What it is for. |
+| `bool IsAdded { get; init; }` | Whether it was put on the list by `AddAsync`; such a model leaves the list with its weights. |
 | `bool IsDefault { get; init; }` | Whether it runs when a request for its purpose names no model. |
 | `bool IsInstalled { get; init; }` | Whether its weights are on the server. |
 | `int? UsualSteps { get; init; }` | Steps it takes when a request names none; null for a model that does not draw. |
@@ -500,6 +564,17 @@ A model the server can run.
 | `string Name { get; init; }` | The name a request gives it. |
 | `string Revision { get; init; }` | The revision of the weights the server runs. |
 | `string Title { get; init; }` | The name people know it by. |
+
+### class ModelAddition
+
+A model of Hugging Face to put on the list of the server.
+
+| Member | Summary |
+| --- | --- |
+| `ModelAddition()` |  |
+| `ModelPurpose? Purpose { get; init; }` | What it is for: `Drawing` or `Editing`; when null, what the model does, and drawing for one that does both. |
+| `string Repository { get; init; }` | Its repository there, as owner/name. |
+| `string? BaseModel { get; init; }` | The model it was made from, when it is one the drawing program does not know by itself; what its page on Hugging Face says when null. |
 
 ### class ModelInstallation
 
@@ -525,3 +600,13 @@ What a model is for.
 | `const ModelPurpose Enlarging` | It makes a picture larger and finds the details that were too small to see. |
 | `const ModelPurpose Subject` | It finds the subject of a picture, to cut it out of the background. |
 | `const ModelPurpose Unknown` | Something this client was not built with: the server is newer. |
+
+### class UnlistedModel
+
+Weights on the server's disk that are of no model on its list.
+
+| Member | Summary |
+| --- | --- |
+| `UnlistedModel(string Repository, long Bytes)` | Weights on the server's disk that are of no model on its list. |
+| `long Bytes { get; init; }` | What they take on the disk. |
+| `string Repository { get; init; }` | Their repository at Hugging Face, as owner/name. |

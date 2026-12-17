@@ -18,6 +18,7 @@ public sealed class ModelTests
         Assert.True(model.IsInstalled);
         Assert.Equal(["folio"], model.UsedBy);
         Assert.Empty(model.SharedWith);
+        Assert.Null(model.UnusedSince);
         Assert.Equal((ModelPurpose.Drawing, 4), (model.Purpose, model.UsualSteps));
     }
 
@@ -94,6 +95,36 @@ public sealed class ModelTests
 
         Assert.True(await server.Client().Models.TryRemoveAsync("z", evenIfUsed));
         Assert.Equal((HttpMethod.Delete, address), (server.Requests[0].Method, server.Requests[0].Address));
+    }
+
+    [Fact]
+    public async Task AddModel_WithItsRepositoryAlone_SendsNothingElse()
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Created, Reports.OfAbsentModel()));
+
+        ImageryModel model = await server.Client().Models.AddAsync(new ModelAddition { Repository = "a/z" });
+
+        Assert.Equal("z", model.Name);
+        Assert.Equal((HttpMethod.Post, "/models", """{"repository":"a/z"}"""), server.Requests[0]);
+    }
+
+    [Fact]
+    public async Task AddModel_OfAPurposeAndABase_SendsBoth()
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfAbsentModel()));
+
+        await server.Client().Models.AddAsync(new ModelAddition { Repository = "a/z", Purpose = ModelPurpose.Editing, BaseModel = "b/y" });
+
+        Assert.Equal("""{"repository":"a/z","purpose":"editing","baseModel":"b/y"}""", server.Requests[0].Body);
+    }
+
+    [Fact]
+    public async Task GetUnlisted_OfTheServer_ReadsThem()
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, """[{"repository":"a/z","bytes":12000000000}]"""));
+
+        Assert.Equal([new UnlistedModel("a/z", 12_000_000_000)], await server.Client().Models.GetUnlistedAsync());
+        Assert.Equal("/models/unlisted", server.Requests[0].Address);
     }
 
     [Theory]

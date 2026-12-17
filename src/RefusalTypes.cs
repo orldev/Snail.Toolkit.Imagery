@@ -27,6 +27,9 @@ public static class RefusalTypes
     /// <summary>The server's disk has no room for the model.</summary>
     public const string NoSpace = "noSpace";
 
+    /// <summary>The license of the model forbids products, or the server cannot tell what it allows.</summary>
+    public const string License = "license";
+
     /// <summary>The client has as much unfinished work as it may.</summary>
     public const string TooMany = "tooMany";
 

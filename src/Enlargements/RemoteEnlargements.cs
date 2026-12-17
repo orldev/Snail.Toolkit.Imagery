@@ -1,7 +1,9 @@
+using Snail.Toolkit.Imagery.History;
+
 namespace Snail.Toolkit.Imagery.Enlargements;
 
 /// <summary><see cref="IEnlargements"/> at /enlargements of the server.</summary>
-internal sealed class RemoteEnlargements(HttpTransport transport) : IEnlargements
+internal sealed class RemoteEnlargements(HttpTransport transport, HistoryRecorder history) : IEnlargements
 {
     /// <inheritdoc/>
     public async Task<EnlargementReport> EnlargeAsync(
@@ -11,14 +13,20 @@ internal sealed class RemoteEnlargements(HttpTransport transport) : IEnlargement
         CancellationToken cancellationToken = default)
     {
         Guid id = Guid.CreateVersion7();
+        EnlargementRequest asked = request ?? new EnlargementRequest();
 
-        return await transport.FollowAsync(
-            token => StartAsync(id, picture, request ?? new EnlargementRequest(), token),
-            report => report.State is EnlargementState.Waiting or EnlargementState.Enlarging,
+        EnlargementReport report = await transport.FollowAsync(
+            token => StartAsync(id, picture, asked, token),
+            followed => followed.State is EnlargementState.Waiting or EnlargementState.Enlarging,
             token => FindAsync(id, ImageryLimits.MaxWait, token),
             AddressOf(id),
             progress,
             cancellationToken).ConfigureAwait(false);
+
+        if (report.State == EnlargementState.Enlarged)
+            await history.RecordAsync(HistoryEntry.Of(asked, report), cancellationToken).ConfigureAwait(false);
+
+        return report;
     }
 
     /// <inheritdoc/>

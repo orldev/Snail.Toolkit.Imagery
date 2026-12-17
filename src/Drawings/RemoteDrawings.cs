@@ -1,9 +1,10 @@
 using System.Globalization;
+using Snail.Toolkit.Imagery.History;
 
 namespace Snail.Toolkit.Imagery.Drawings;
 
 /// <summary><see cref="IDrawings"/> at /drawings of the server.</summary>
-internal sealed class RemoteDrawings(HttpTransport transport) : IDrawings
+internal sealed class RemoteDrawings(HttpTransport transport, HistoryRecorder history) : IDrawings
 {
     /// <inheritdoc/>
     public async Task<DrawingReport> DrawAsync(DrawingRequest request, IProgress<DrawingReport>? progress = null, CancellationToken cancellationToken = default)
@@ -12,7 +13,12 @@ internal sealed class RemoteDrawings(HttpTransport transport) : IDrawings
 
         Guid id = Guid.CreateVersion7();
 
-        return await FollowAsync(id, token => StartAsync(id, request, token), progress, cancellationToken).ConfigureAwait(false);
+        DrawingReport report = await FollowAsync(id, token => StartAsync(id, request, token), progress, cancellationToken).ConfigureAwait(false);
+
+        if (report.State == DrawingState.Drawn)
+            await history.RecordAsync(HistoryEntry.Of(request, report), cancellationToken).ConfigureAwait(false);
+
+        return report;
     }
 
     /// <inheritdoc/>
@@ -35,7 +41,12 @@ internal sealed class RemoteDrawings(HttpTransport transport) : IDrawings
 
         Guid id = Guid.CreateVersion7();
 
-        return await FollowAsync(id, token => StartEditingAsync(id, photos, request, token), progress, cancellationToken).ConfigureAwait(false);
+        DrawingReport report = await FollowAsync(id, token => StartEditingAsync(id, photos, request, token), progress, cancellationToken).ConfigureAwait(false);
+
+        if (report.State == DrawingState.Drawn)
+            await history.RecordAsync(HistoryEntry.Of(request, report, photos.Count), cancellationToken).ConfigureAwait(false);
+
+        return report;
     }
 
     /// <inheritdoc/>

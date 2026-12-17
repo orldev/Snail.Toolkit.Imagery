@@ -34,6 +34,8 @@ namespace Snail.Toolkit.Imagery;
 [JsonSerializable(typeof(EmbeddingReport))]
 [JsonSerializable(typeof(IReadOnlyList<ImageryModel>))]
 [JsonSerializable(typeof(ImageryModel))]
+[JsonSerializable(typeof(ModelAddition))]
+[JsonSerializable(typeof(IReadOnlyList<UnlistedModel>))]
 [JsonSerializable(typeof(ImageryStatus))]
 [JsonSerializable(typeof(ImageryRefusal))]
 internal sealed partial class ImageryJson : JsonSerializerContext;

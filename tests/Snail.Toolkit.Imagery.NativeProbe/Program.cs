@@ -8,6 +8,7 @@ using Snail.Toolkit.Imagery.Drawings;
 using Snail.Toolkit.Imagery.Embeddings;
 using Snail.Toolkit.Imagery.Enlargements;
 using Snail.Toolkit.Imagery.Extensions;
+using Snail.Toolkit.Imagery.History;
 using Snail.Toolkit.Imagery.Models;
 
 IConfiguration configuration = new ConfigurationBuilder()
@@ -20,8 +21,10 @@ IConfiguration configuration = new ConfigurationBuilder()
     .Build();
 
 Answers answers = new();
+KeptHistory history = new();
 
 await using ServiceProvider services = new ServiceCollection()
+    .AddSingleton<IHistoryStore>(history)
     .AddImagery(configuration, client => client.ConfigurePrimaryHttpMessageHandler(() => answers))
     .BuildServiceProvider();
 
@@ -48,6 +51,10 @@ EmbeddingReport described = await imagery.Embeddings.EmbedTextAsync(new TextEmbe
 
 string sentText = answers.Sent;
 IReadOnlyList<ImageryModel> models = await imagery.Models.GetAllAsync();
+IReadOnlyList<UnlistedModel> unlisted = await imagery.Models.GetUnlistedAsync();
+
+await imagery.Models.AddAsync(new ModelAddition { Repository = "a/e", Purpose = ModelPurpose.Editing });
+string sentAddition = answers.Sent;
 
 bool isWritten = sentDrawing.Contains("\"urgency\":\"high\"", StringComparison.Ordinal)
     && sentDrawing.Contains("\"seeds\":[7]", StringComparison.Ordinal)
@@ -55,7 +62,8 @@ bool isWritten = sentDrawing.Contains("\"urgency\":\"high\"", StringComparison.O
     && sentEditing.Contains("name=photo", StringComparison.Ordinal)
     && sentEnlargement.Contains("\"scale\":3", StringComparison.Ordinal)
     && sentEmbedding.Contains("\"model\":\"v\"", StringComparison.Ordinal)
-    && sentText == """{"texts":["a lemon"]}""";
+    && sentText == """{"texts":["a lemon"]}"""
+    && sentAddition == """{"repository":"a/e","purpose":"editing"}""";
 bool isRead = report is { State: DrawingState.Drawn, Pictures: [{ Seed: 7 }] }
     && picture is { Length: > 0 }
     && !isRemoved
@@ -64,11 +72,26 @@ bool isRead = report is { State: DrawingState.Drawn, Pictures: [{ Seed: 7 }] }
     && enlargement is { State: EnlargementState.Enlarged, Width: 48 }
     && embedded is { Dimensions: 2, Embeddings: [{ Vector.Length: 2, Failure: null }, { Vector.IsEmpty: true, Failure.Type: RefusalTypes.Arguments }] }
     && described is { Embeddings.Count: 2 }
-    && models is [{ Purpose: ModelPurpose.Editing }, { Purpose: ModelPurpose.Unknown }];
+    && models is [{ Purpose: ModelPurpose.Editing }, { Purpose: ModelPurpose.Unknown }]
+    && unlisted is [{ Repository: "a/u", Bytes: 5 }]
+    && history.Entries is [{ Prompt: "a lemon", Photos: 0, Pictures: [{ Seed: 7 }] }, { Photos: 1 }];
 
 Console.WriteLine($"written: {isWritten}, read: {isRead}");
 
 return isWritten && isRead ? 0 : 1;
+
+/// <summary>The history of a program that keeps it in memory.</summary>
+internal sealed class KeptHistory : IHistoryStore
+{
+    public List<HistoryEntry> Entries { get; } = [];
+
+    public Task AddAsync(HistoryEntry entry, CancellationToken cancellationToken)
+    {
+        Entries.Add(entry);
+
+        return Task.CompletedTask;
+    }
+}
 
 /// <summary>A server in memory: its models, a finished work of the kind asked for, and nothing to remove.</summary>
 internal sealed class Answers : HttpMessageHandler
@@ -84,6 +107,8 @@ internal sealed class Answers : HttpMessageHandler
 
     private const string Embedded =
         """{"model":"v","revision":"r","engine":"e","dimensions":2,"embeddings":[{"number":1,"vector":[0.6,0.8],"failure":null},{"number":2,"vector":[],"failure":{"error":"no picture","hint":null,"type":"arguments"}}]}""";
+
+    private const string Added = """{"name":"e","title":"E","purpose":"editing","license":"MIT","isInstalled":false,"isDefault":false,"bytes":3,"revision":"r","isAdded":true}""";
 
     private const string Models =
         """
@@ -103,9 +128,11 @@ internal sealed class Answers : HttpMessageHandler
             Sent = await request.Content.ReadAsStringAsync(cancellationToken);
 
         bool isRemoval = request.Method == HttpMethod.Delete;
+        bool isAddition = request.Method == HttpMethod.Post;
         string found = request.RequestUri!.Segments[1] switch
         {
-            "models" => Models,
+            "models" => isAddition ? Added : Models,
+            "models/" => """[{"repository":"a/u","bytes":5}]""",
             "cutouts/" => Cut,
             "enlargements/" => Enlarged,
             "embeddings" => Embedded,

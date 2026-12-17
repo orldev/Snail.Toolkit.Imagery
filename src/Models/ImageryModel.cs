@@ -37,6 +37,13 @@ public sealed record ImageryModel
     /// <remarks>Programs that run the same weights past the server are not counted: <see cref="SharedWith"/> names them.</remarks>
     public DateTimeOffset? LastUsedAt { get; init; }
 
+    /// <summary>Since when nobody needs its weights, and deleting them would cost nothing; null when somebody may.</summary>
+    /// <remarks>Set once a month has passed without use, and never for a default model or one that is in <see cref="SharedWith"/>.</remarks>
+    public DateTimeOffset? UnusedSince { get; init; }
+
+    /// <summary>Whether it was put on the list by <see cref="IModels.AddAsync"/>; such a model leaves the list with its weights.</summary>
+    public bool IsAdded { get; init; }
+
     /// <summary>The clients it ever ran for, by name.</summary>
     public IReadOnlyList<string> UsedBy { get; set; } = [];
 
