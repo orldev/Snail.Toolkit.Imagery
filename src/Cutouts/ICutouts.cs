@@ -13,7 +13,11 @@ public interface ICutouts
     /// <param name="request">What to cut out; the subject of the picture when null.</param>
     /// <param name="progress">Told each time the cutout is heard of, unfinished or not; nobody when null.</param>
     /// <param name="cancellationToken">Stops the waiting and the cutting.</param>
-    Task<CutoutReport> CutOutAsync(ReadOnlyMemory<byte> picture, CutoutRequest? request = null, IProgress<CutoutReport>? progress = null, CancellationToken cancellationToken = default);
+    Task<CutoutReport> CutOutAsync(
+        ReadOnlyMemory<byte> picture,
+        CutoutRequest? request = null,
+        IProgress<CutoutReport>? progress = null,
+        CancellationToken cancellationToken = default);
 
     /// <summary>Asks for a cutout and answers at once; the same id with the same request and picture answers with the cutout already there.</summary>
     Task<CutoutReport> StartAsync(Guid id, ReadOnlyMemory<byte> picture, CutoutRequest request, CancellationToken cancellationToken = default);

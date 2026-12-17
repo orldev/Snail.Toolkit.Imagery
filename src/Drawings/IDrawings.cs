@@ -28,10 +28,18 @@ public interface IDrawings
     /// <param name="request">What to make of them; its <see cref="DrawingRequest.Model"/> is one for <see cref="ModelPurpose.Editing"/>.</param>
     /// <param name="progress">Told each time the drawing is heard of, unfinished or not; nobody when null.</param>
     /// <param name="cancellationToken">Stops the waiting and the drawing.</param>
-    Task<DrawingReport> EditAsync(IReadOnlyList<ReadOnlyMemory<byte>> photos, DrawingRequest request, IProgress<DrawingReport>? progress = null, CancellationToken cancellationToken = default);
+    Task<DrawingReport> EditAsync(
+        IReadOnlyList<ReadOnlyMemory<byte>> photos,
+        DrawingRequest request,
+        IProgress<DrawingReport>? progress = null,
+        CancellationToken cancellationToken = default);
 
     /// <summary>Asks for a drawing from photos and answers at once; the same id with the same request and photos answers with the drawing already there.</summary>
-    Task<DrawingReport> StartEditingAsync(Guid id, IReadOnlyList<ReadOnlyMemory<byte>> photos, DrawingRequest request, CancellationToken cancellationToken = default);
+    Task<DrawingReport> StartEditingAsync(
+        Guid id,
+        IReadOnlyList<ReadOnlyMemory<byte>> photos,
+        DrawingRequest request,
+        CancellationToken cancellationToken = default);
 
     /// <summary>Where a drawing stands; null when the server does not know it.</summary>
     /// <param name="id">The drawing.</param>

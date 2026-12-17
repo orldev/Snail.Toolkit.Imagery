@@ -86,16 +86,19 @@ registers an `IHistoryStore`, and the client hands it an entry after every drawi
 pictures. Where the entries lie is up to the program, a table of its database or a file:
 
 ```csharp
-internal sealed class WorkHistory(AppDatabase database) : IHistoryStore
+internal sealed class WorkHistory(IDbContextFactory<AppDatabase> databases) : IHistoryStore
 {
     public async Task AddAsync(HistoryEntry entry, CancellationToken cancellationToken)
     {
+        await using AppDatabase database = await databases.CreateDbContextAsync(cancellationToken);
+
         database.History.Add(entry);
         await database.SaveChangesAsync(cancellationToken);
     }
 }
 
-services.AddScoped<IHistoryStore, WorkHistory>();
+services.AddDbContextFactory<AppDatabase>(options => options.UseNpgsql(connection));
+services.AddSingleton<IHistoryStore, WorkHistory>();
 services.AddImagery(configuration);
 
 Guid? drawing = PictureMark.Find(await File.ReadAllBytesAsync("cover.png", cancellationToken))?.Drawing;    // the id to look for
@@ -132,12 +135,18 @@ a class that only cuts takes an `ICutouts` in its constructor, since `AddImagery
 - **The history is yours.** `Kind` of an entry says what was done, and the rest how: the model and its revision, the words, steps and seeds of a drawing, the
   boxes of a cutout, the scale of an enlargement. The pictures it began with are not in it, since the client sees their bytes and not where they lie: the `Id` is that of
   the report, so a program adds to the entry what it knows itself. `DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` record by themselves, and a program that
-  follows its work with `StartAsync` and `FindAsync` makes the entry with `HistoryEntry.Of`. A cutout that found nothing has no entry, and neither has an embedding. A store that fails is a warning in the log: the pictures are answered in any case. A drawn PNG names its drawing
+  follows its work with `StartAsync` and `FindAsync` makes the entry with `HistoryEntry.Of`. A cutout that found nothing has no entry, and neither has an embedding. A store that fails is a warning in the log: the pictures are answered in any case.
+  Works that end side by side are handed to the store side by side, so it takes a `DbContext` of its own for each entry and does not share one. A drawn PNG names its drawing
   and no words, so it can be handed on; `PictureMark.Find` reads that name until some program writes the picture anew.
+- **A picture that is sent has at most `ImageryLimits.MaxPictureBytes`**, 50 MB: a larger one is an `ArgumentOutOfRangeException` before anything is sent.
+- **The words of one request have at most 100 000 characters together**, or it is the same exception. Within that the server has the last word: past
+  `DrawingLimits.MaxPromptLength`, `EmbeddingLimits.MaxTexts` or `EmbeddingLimits.MaxTextLength` it answers with an `ImageryException` of type `arguments`.
+- **`ImageryOptions.Timeout` covers the sending too.** Its 100 seconds are enough for 50 MB at 4 Mbit/s, and for three such photos at 12. On a slower line set it
+  longer: a call that times out is taken for an outage and sends its files again from the beginning.
 - **Pictures are kept for a limited time**, until `ExpiresAt` of the report. Read them, then remove the work.
 - **`DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` wait out a server that goes down under them** for `ImageryOptions.RetryTimeout`, a minute from its first
   silence unless set, and the first call is waited out too: a server that is off is reported once that time is over. Cancelling them
-  removes the work from the server; after a failure it stays there, so work whose id you kept can still be found. `ReadPictureAsync`,
+  removes the work from the server, and so does an exception of the `IProgress` they report to while it is unfinished; after an outage it stays there, and the exception names it: `exception.Data["WorkId"]` is the `Guid` to ask `FindAsync` for once the server is back. `ReadPictureAsync`,
   `ReadSilhouetteAsync`, `EmbedAsync`, `EmbedTextAsync` and `Models.InstallAsync` wait in the same way, and every silence is logged once when it begins and once when it ends.
 - **No standard resilience handler.** The server holds a question for up to 50 seconds, and `AddStandardResilienceHandler` ends a try
   after 10. `DrawAsync`, `EditAsync`, `CutOutAsync`, `EnlargeAsync`, `EmbedAsync`, `EmbedTextAsync` and `Models.InstallAsync` ask again by themselves; a handler of your own has to let one try last as

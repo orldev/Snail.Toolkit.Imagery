@@ -122,9 +122,10 @@ public sealed class DrawingTests
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting")), ScriptedServer.IsGone());
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => server.Client(TimeSpan.FromSeconds(10)).Drawings.DrawAsync(Lemon));
+        HttpRequestException silence = await Assert.ThrowsAsync<HttpRequestException>(() => server.Client(TimeSpan.FromSeconds(10)).Drawings.DrawAsync(Lemon));
 
         Assert.Equal(7, server.Requests.Count);
+        Assert.Equal(server.Requests[0].Address, $"/drawings/{silence.Data["WorkId"]}");
     }
 
     [Fact]
@@ -135,6 +136,7 @@ public sealed class DrawingTests
         ImageryException failure = await Assert.ThrowsAsync<ImageryException>(() => server.Client().Drawings.DrawAsync(Lemon));
 
         Assert.Equal(ErrorTypes.NotFound, failure.Error.Type);
+        Assert.Empty(failure.Data);
     }
 
     [Fact]
@@ -154,6 +156,18 @@ public sealed class DrawingTests
 
         Assert.Equal(HttpMethod.Delete, server.Requests[^1].Method);
         Assert.Equal(server.Requests[0].Address, server.Requests[^1].Address);
+    }
+
+    /// <summary>Its caller hears the exception and no id: left there, the drawing would go on for nobody.</summary>
+    [Fact]
+    public async Task Draw_WhenTheListenerThrows_RemovesTheDrawingFromTheServer()
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting")), ScriptedServer.Answers(HttpStatusCode.NoContent));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => server.Client().Drawings.DrawAsync(Lemon, new ClosedWindow()));
+
+        Assert.Equal([HttpMethod.Put, HttpMethod.Delete], server.Requests.Select(request => request.Method));
+        Assert.Equal(server.Requests[0].Address, server.Requests[1].Address);
     }
 
     [Theory]
@@ -210,5 +224,10 @@ public sealed class DrawingTests
         await server.Client().Drawings.StartAsync(Id, Lemon);
 
         Assert.Equal(["prompt", "seeds", "urgency"], JsonNode.Parse(server.Requests[0].Body)!.AsObject().Select(property => property.Key));
+    }
+
+    private sealed class ClosedWindow : IProgress<DrawingReport>
+    {
+        public void Report(DrawingReport value) => throw new InvalidOperationException("the window is closed");
     }
 }

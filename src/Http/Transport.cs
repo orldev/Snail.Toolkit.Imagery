@@ -7,16 +7,22 @@ namespace Snail.Toolkit.Imagery.Http;
 
 /// <summary>The calls everything on the server is asked for, read and removed with.</summary>
 /// <remarks>
-/// The transport is <see cref="TypedHttpClientBase"/>, shared with the other toolkit clients; its
-/// <see cref="HttpBuilderException"/> is translated here and never surfaces.
+/// The transport is <see cref="TypedHttpClientBase"/>, shared with the other toolkit clients; what the server refuses with is read
+/// here, and no exception of it surfaces.
 /// </remarks>
-internal sealed class Transport(HttpClient http, RetryPolicy retryPolicy) : TypedHttpClientBase(http)
+internal sealed class Transport(HttpClient http, RetryPolicy retryPolicy, TimeProvider time) : TypedHttpClientBase(http)
 {
     /// <remarks>Down to a tick and never with an exponent: the server reads digits with a point and refuses "1E-05".</remarks>
     private const string SecondsFormat = "0.#######";
 
+    /// <remarks>Nothing beside the 50 seconds a question is held, and five questions a second to a server that does not hold them: without it, 2000 in 14 ms.</remarks>
+    private static readonly TimeSpan QuestionInterval = TimeSpan.FromMilliseconds(200);
+
     /// <summary>The answer to <paramref name="call"/>, which is asked again while the server is silent or busy.</summary>
     public Task<T> RetryAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken) => retryPolicy.RunAsync(call, cancellationToken);
+
+    /// <summary>The pause before something unfinished is asked after again.</summary>
+    public Task PauseAsync(CancellationToken cancellationToken) => Task.Delay(QuestionInterval, time, cancellationToken);
 
     /// <summary>What is at <paramref name="address"/>.</summary>
     public Task<T> GetAsync<T>(string address, JsonTypeInfo<T> answerType, CancellationToken cancellationToken)
@@ -53,7 +59,12 @@ internal sealed class Transport(HttpClient http, RetryPolicy retryPolicy) : Type
         ReadAsync(Put(address), answerType, cancellationToken);
 
     /// <summary>Asks for work as JSON.</summary>
-    public Task<T> PutAsync<TRequest, T>(string address, TRequest request, JsonTypeInfo<TRequest> requestType, JsonTypeInfo<T> answerType, CancellationToken cancellationToken)
+    public Task<T> PutAsync<TRequest, T>(
+        string address,
+        TRequest request,
+        JsonTypeInfo<TRequest> requestType,
+        JsonTypeInfo<T> answerType,
+        CancellationToken cancellationToken)
         where T : class =>
         ReadAsync(Put(address).AsJson(request, requestType), answerType, cancellationToken);
 
@@ -63,7 +74,12 @@ internal sealed class Transport(HttpClient http, RetryPolicy retryPolicy) : Type
         ReadAsync(Put(address).Content(body), answerType, cancellationToken);
 
     /// <summary>Asks, as JSON, for an answer that leaves nothing on the server.</summary>
-    public Task<T> PostAsync<TRequest, T>(string address, TRequest request, JsonTypeInfo<TRequest> requestType, JsonTypeInfo<T> answerType, CancellationToken cancellationToken)
+    public Task<T> PostAsync<TRequest, T>(
+        string address,
+        TRequest request,
+        JsonTypeInfo<TRequest> requestType,
+        JsonTypeInfo<T> answerType,
+        CancellationToken cancellationToken)
         where T : class =>
         ReadAsync(Post(address).AsJson(request, requestType), answerType, cancellationToken);
 
@@ -110,13 +126,14 @@ internal sealed class Transport(HttpClient http, RetryPolicy retryPolicy) : Type
     private static async Task<T> ReadAsync<T>(IHttpRequestBuilder request, JsonTypeInfo<T> answerType, CancellationToken cancellationToken)
         where T : class
     {
+        using HttpResponseMessage response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+
         try
         {
-            return await request.SendAsync(answerType, cancellationToken).ConfigureAwait(false) ?? throw new JsonException("The body is empty.");
-        }
-        catch (HttpBuilderException exception)
-        {
-            throw ServerErrors.Of(exception);
+            Stream body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+
+            return await JsonSerializer.DeserializeAsync(body, answerType, cancellationToken).ConfigureAwait(false)
+                ?? throw new JsonException("The body is empty.");
         }
         catch (Exception exception) when (exception is JsonException or NotSupportedException)
         {
@@ -124,15 +141,22 @@ internal sealed class Transport(HttpClient http, RetryPolicy retryPolicy) : Type
         }
     }
 
+    /// <remarks>
+    /// The refusal is read here and not by the request builder, which keeps 4096 characters of it: a longer one lost its type with its
+    /// end, and a full disk was asked again as if the server were down.
+    /// </remarks>
     private static async Task<HttpResponseMessage> SendAsync(IHttpRequestBuilder request, CancellationToken cancellationToken)
     {
-        try
+        HttpResponseMessage response = await request.SendAsync(cancellationToken).ConfigureAwait(false);
+
+        if (response.IsSuccessStatusCode)
+            return response;
+
+        using (response)
         {
-            return await request.SendCheckedAsync(HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
-        }
-        catch (HttpBuilderException exception)
-        {
-            throw ServerErrors.Of(exception);
+            byte[] body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+
+            throw ServerErrors.Of(response.StatusCode, body);
         }
     }
 }

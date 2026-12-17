@@ -14,4 +14,6 @@ public sealed record DrawingReport : WorkReport
     public IReadOnlyList<DrawnPicture> Pictures { get; set; } = [];
 
     internal override bool IsFinished => State is not (DrawingState.Waiting or DrawingState.Drawing);
+
+    internal override bool HasPictures => State == DrawingState.Drawn;
 }

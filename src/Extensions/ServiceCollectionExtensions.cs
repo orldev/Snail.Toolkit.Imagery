@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net.Http.Headers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Snail.Toolkit.Imagery.Cutouts;
 using Snail.Toolkit.Imagery.Drawings;
@@ -53,8 +54,11 @@ public static class ServiceCollectionExtensions
             return services.AddImageryClient(configureClient);
         }
 
+        /// <remarks>Whatever is registered for the client and its parts already gives way, so two features that both add it get one of each.</remarks>
         private IServiceCollection AddImageryClient(Action<IHttpClientBuilder>? configureClient)
         {
+            services.RemoveAll<IImageryClient>();
+
             IHttpClientBuilder builder = services.AddHttpClient<IImageryClient, ImageryClient>((provider, client) =>
             {
                 ImageryOptions options = provider.GetRequiredService<IOptions<ImageryOptions>>().Value;
@@ -73,11 +77,11 @@ public static class ServiceCollectionExtensions
         /// <remarks>Transient as the client is, so each part belongs to the client that was made for it.</remarks>
         private IServiceCollection AddParts()
         {
-            services.AddTransient<IDrawings>(provider => provider.GetRequiredService<IImageryClient>().Drawings);
-            services.AddTransient<ICutouts>(provider => provider.GetRequiredService<IImageryClient>().Cutouts);
-            services.AddTransient<IEnlargements>(provider => provider.GetRequiredService<IImageryClient>().Enlargements);
-            services.AddTransient<IEmbeddings>(provider => provider.GetRequiredService<IImageryClient>().Embeddings);
-            services.AddTransient<IModels>(provider => provider.GetRequiredService<IImageryClient>().Models);
+            services.Replace(ServiceDescriptor.Transient<IDrawings>(provider => provider.GetRequiredService<IImageryClient>().Drawings));
+            services.Replace(ServiceDescriptor.Transient<ICutouts>(provider => provider.GetRequiredService<IImageryClient>().Cutouts));
+            services.Replace(ServiceDescriptor.Transient<IEnlargements>(provider => provider.GetRequiredService<IImageryClient>().Enlargements));
+            services.Replace(ServiceDescriptor.Transient<IEmbeddings>(provider => provider.GetRequiredService<IImageryClient>().Embeddings));
+            services.Replace(ServiceDescriptor.Transient<IModels>(provider => provider.GetRequiredService<IImageryClient>().Models));
 
             return services;
         }
@@ -97,8 +101,9 @@ public static class ServiceCollectionExtensions
         builder
             .Validate(
                 options => Uri.TryCreate(options.Address, UriKind.Absolute, out Uri? address)
-                            && (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps),
-                $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Address)}' has to be an absolute http or https address.")
+                            && (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps)
+                            && options.Address.AsSpan().IndexOfAny('?', '#') < 0,
+                $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Address)}' has to be an absolute http or https address without a query or a fragment.")
             .Validate(
                 options => options.ApiKey is { Length: > 0 } key && key.All(char.IsAsciiLetterOrDigit),
                 $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.ApiKey)}' has to be the key the server gave this client: latin letters and digits.")

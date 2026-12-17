@@ -7,25 +7,25 @@ namespace Snail.Toolkit.Imagery.Drawings;
 /// <summary><see cref="IDrawings"/> at /drawings of the server.</summary>
 internal sealed class HttpDrawings(Transport transport, HistoryRecorder history) : IDrawings
 {
-    private readonly Work<DrawingReport> _work = new(transport, "drawings", ImageryJson.Default.DrawingReport);
+    private readonly Work<DrawingReport> _work = new(transport, history, "drawings", ImageryJson.Default.DrawingReport);
 
     /// <inheritdoc/>
     public async Task<DrawingReport> DrawAsync(DrawingRequest request, IProgress<DrawingReport>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        DrawingReport report = await _work.RunAsync(id => StartAsync(id, request, cancellationToken), progress, cancellationToken).ConfigureAwait(false);
-
-        if (report.State == DrawingState.Drawn)
-            await history.RecordAsync(HistoryEntry.Of(request, report), cancellationToken).ConfigureAwait(false);
-
-        return report;
+        return await _work.RunAsync(
+            id => StartAsync(id, request, cancellationToken),
+            report => HistoryEntry.Of(request, report),
+            progress,
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
     public Task<DrawingReport> StartAsync(Guid id, DrawingRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        TextSize.ThrowIfTooLong(request.Prompt);
 
         return _work.StartAsync(id, request, ImageryJson.Default.DrawingRequest, cancellationToken);
     }
@@ -40,25 +40,30 @@ internal sealed class HttpDrawings(Transport transport, HistoryRecorder history)
         ThrowIfNotPhotos(photos);
         ArgumentNullException.ThrowIfNull(request);
 
-        DrawingReport report = await _work.RunAsync(id => StartEditingAsync(id, photos, request, cancellationToken), progress, cancellationToken).ConfigureAwait(false);
-
-        if (report.State == DrawingState.Drawn)
-            await history.RecordAsync(HistoryEntry.Of(request, report, photos.Count), cancellationToken).ConfigureAwait(false);
-
-        return report;
+        return await _work.RunAsync(
+            id => StartEditingAsync(id, photos, request, cancellationToken),
+            report => HistoryEntry.Of(request, report, photos.Count),
+            progress,
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
-    public Task<DrawingReport> StartEditingAsync(Guid id, IReadOnlyList<ReadOnlyMemory<byte>> photos, DrawingRequest request, CancellationToken cancellationToken = default)
+    public Task<DrawingReport> StartEditingAsync(
+        Guid id,
+        IReadOnlyList<ReadOnlyMemory<byte>> photos,
+        DrawingRequest request,
+        CancellationToken cancellationToken = default)
     {
         ThrowIfNotPhotos(photos);
         ArgumentNullException.ThrowIfNull(request);
+        TextSize.ThrowIfTooLong(request.Prompt);
 
         return _work.StartAsync(id, request, ImageryJson.Default.DrawingRequest, "photo", photos, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task<DrawingReport?> FindAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default) => _work.FindAsync(id, wait, cancellationToken);
+    public Task<DrawingReport?> FindAsync(Guid id, TimeSpan wait = default, CancellationToken cancellationToken = default) =>
+        _work.FindAsync(id, wait, cancellationToken);
 
     /// <inheritdoc/>
     public Task<byte[]?> ReadPictureAsync(Guid id, int number, PictureVariant variant = PictureVariant.Original, CancellationToken cancellationToken = default)
@@ -79,5 +84,8 @@ internal sealed class HttpDrawings(Transport transport, HistoryRecorder history)
         ArgumentNullException.ThrowIfNull(photos);
         ArgumentOutOfRangeException.ThrowIfZero(photos.Count, nameof(photos));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(photos.Count, DrawingLimits.MaxPhotos, nameof(photos));
+
+        foreach (ReadOnlyMemory<byte> photo in photos)
+            PictureSize.ThrowIfTooLarge(photo, nameof(photos));
     }
 }

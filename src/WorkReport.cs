@@ -47,4 +47,7 @@ public abstract record WorkReport
 
     /// <summary>Whether this report is the last one.</summary>
     internal abstract bool IsFinished { get; }
+
+    /// <summary>Whether it ended with pictures, so that a history has something to keep.</summary>
+    internal abstract bool HasPictures { get; }
 }

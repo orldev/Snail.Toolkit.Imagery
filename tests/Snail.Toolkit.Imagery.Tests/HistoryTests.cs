@@ -25,6 +25,18 @@ public sealed class HistoryTests
         Assert.Equal(7, Assert.Single(entry.Pictures).Seed);
     }
 
+    /// <summary>A drawing may stand in the line for an hour, so when it was asked for says little of when it was made.</summary>
+    [Fact]
+    public async Task Draw_WithAStore_RecordsWhenItEnded()
+    {
+        KeptHistory history = new();
+        string report = Reports.OfDrawing("drawn").Replace("\"failure\"", "\"endedAt\": \"2026-12-16T11:00:00Z\", \"failure\"", StringComparison.Ordinal);
+
+        await Answering(report, history).Drawings.DrawAsync(Lemon);
+
+        Assert.Equal(new DateTimeOffset(2026, 12, 16, 11, 0, 0, TimeSpan.Zero), Assert.Single(history.Entries).EndedAt);
+    }
+
     [Fact]
     public async Task Edit_WithAStore_CountsThePhotos()
     {
@@ -107,6 +119,20 @@ public sealed class HistoryTests
         Assert.Contains(written.Lines, line => line.Text.Contains("history", StringComparison.Ordinal));
     }
 
+    /// <summary>The picture is handed over, so how it was made is kept too, however late its caller gave up.</summary>
+    [Fact]
+    public async Task Draw_CancelledAfterItsEnd_IsRecorded()
+    {
+        using CancellationTokenSource source = new();
+        KeptHistory history = new();
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn")));
+
+        DrawingReport report = await server.Client(history: history).Drawings.DrawAsync(Lemon, new CancelledByItsListener(source), source.Token);
+
+        Assert.Equal(DrawingState.Drawn, report.State);
+        Assert.Single(history.Entries);
+    }
+
     [Fact]
     public async Task AddImagery_WithAStoreRegistered_UsesIt()
     {
@@ -139,10 +165,16 @@ public sealed class HistoryTests
 
         public Task AddAsync(HistoryEntry entry, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             Entries.Add(entry);
 
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class CancelledByItsListener(CancellationTokenSource source) : IProgress<DrawingReport>
+    {
+        public void Report(DrawingReport value) => source.Cancel();
     }
 
     private sealed class BrokenHistory : IHistoryStore

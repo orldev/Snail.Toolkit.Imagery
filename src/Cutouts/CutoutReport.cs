@@ -1,7 +1,7 @@
 namespace Snail.Toolkit.Imagery.Cutouts;
 
 /// <summary>A cutout as the server knows it.</summary>
-/// <remarks>A property with a default is set and not init, for the reason <see cref="CutoutRequest"/> gives.</remarks>
+/// <remarks>A property with a default is set and not init, for the reason <see cref="Drawings.DrawingRequest"/> gives.</remarks>
 public sealed record CutoutReport : WorkReport
 {
     /// <summary>Where it stands.</summary>
@@ -17,4 +17,6 @@ public sealed record CutoutReport : WorkReport
     public IReadOnlyList<Silhouette> Silhouettes { get; set; } = [];
 
     internal override bool IsFinished => State is not (CutoutState.Waiting or CutoutState.Cutting);
+
+    internal override bool HasPictures => Silhouettes.Count > 0;
 }

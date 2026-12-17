@@ -13,8 +13,11 @@ namespace Snail.Toolkit.Imagery.History;
 public interface IHistoryStore
 {
     /// <summary>Keeps an entry.</summary>
-    /// <remarks>A failure is logged and goes no further: the pictures are made, and their caller gets them in any case.</remarks>
+    /// <remarks>
+    /// A failure is logged and goes no further: the pictures are made, and their caller gets them in any case. Works that end side by
+    /// side are handed over side by side, so a store that shares what takes one call at a time, as a DbContext does, loses entries.
+    /// </remarks>
     /// <param name="entry">The finished work.</param>
-    /// <param name="cancellationToken">The token of the call the work was asked with.</param>
+    /// <param name="cancellationToken">Cancelled once the keeping has taken 30 seconds; cancelling the call the work was asked with does not stop it.</param>
     Task AddAsync(HistoryEntry entry, CancellationToken cancellationToken);
 }

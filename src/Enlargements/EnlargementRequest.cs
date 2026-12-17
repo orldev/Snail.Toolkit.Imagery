@@ -3,8 +3,8 @@ namespace Snail.Toolkit.Imagery.Enlargements;
 /// <summary>How to enlarge a picture.</summary>
 /// <remarks>
 /// Two requests with equal members over the same picture ask for the same enlargement: the server answers the second one
-/// sent under the same id with the enlargement it already has, and refuses a different one. The properties with a default
-/// are set and not init: the generated JSON writes nothing over the default of an init property whose field is left out.
+/// sent under the same id with the enlargement it already has, and refuses a different one. A property with a default is set
+/// and not init, for the reason <see cref="Drawings.DrawingRequest"/> gives.
 /// </remarks>
 public sealed record EnlargementRequest
 {

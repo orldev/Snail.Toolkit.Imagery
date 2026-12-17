@@ -90,6 +90,30 @@ public sealed class OutageTests
         Assert.Equal(DrawingState.Drawn, report.State);
     }
 
+    /// <summary>A fault of the program is no silence of the server: asked again, it would come back as the same fault a minute later.</summary>
+    [Fact]
+    public async Task Draw_WhenAHandlerOfTheProgramFails_IsNotAskedAgain()
+    {
+        ScriptedServer server = new(() => throw new InvalidOperationException("the handler is broken"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => server.Client().Drawings.DrawAsync(Lemon));
+
+        Assert.Single(server.Requests);
+    }
+
+    [Fact]
+    public async Task Draw_WhenTheServerBreaksOnAQuestion_GoesOn()
+    {
+        ScriptedServer server = new(
+            ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting")),
+            ScriptedServer.Answers(HttpStatusCode.InternalServerError, Reports.OfRefusal(ErrorTypes.Internal)),
+            ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn")));
+
+        DrawingReport report = await server.Client().Drawings.DrawAsync(Lemon);
+
+        Assert.Equal(DrawingState.Drawn, report.State);
+    }
+
     /// <summary>The server dies 50 seconds into a held question and is back 30 seconds later: half of the minute promised.</summary>
     [Fact]
     public async Task Draw_WhenTheServerDiesLateInAHeldQuestion_StillHasItsWholeRetryTimeout()

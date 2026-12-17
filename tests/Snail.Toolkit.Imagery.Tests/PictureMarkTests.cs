@@ -16,14 +16,18 @@ public sealed class PictureMarkTests
     /// <summary>The place of the mark: after the signature and the header.</summary>
     private const int Place = 33;
 
-    [Fact]
-    public void Write_IntoAPicture_IsFoundAndChangesNothingElse()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(int.MaxValue)]
+    public void Write_IntoAPicture_IsFoundAndChangesNothingElse(int number)
     {
-        byte[] marked = Mark.WriteTo(Png);
+        PictureMark mark = Mark with { Number = number };
+        byte[] marked = mark.WriteTo(Png);
         int length = marked.Length - Png.Length;
         byte[] unmarked = [.. marked[..Place], .. marked[(Place + length)..]];
 
-        Assert.Equal(Mark, PictureMark.Find(marked));
+        Assert.Equal(mark, PictureMark.Find(marked));
         Assert.Equal(Png, unmarked);
     }
 
@@ -69,6 +73,7 @@ public sealed class PictureMarkTests
     [InlineData("/")]
     [InlineData("0193b1f0-0000-7000-8000-000000000001")]
     [InlineData("0193b1f0-0000-7000-8000-000000000001/-1")]
+    [InlineData("0193b1f0-0000-7000-8000-000000000001/0")]
     [InlineData("0193b1f0-0000-7000-8000-000000000001/99999999999")]
     [InlineData("somebody else's words/1")]
     public void Find_OfTextThatIsNoMark_IsNull(string text)
@@ -81,6 +86,13 @@ public sealed class PictureMarkTests
 
         Assert.Null(PictureMark.Find([.. Png[..Place], .. chunk, .. Png[Place..]]));
     }
+
+    /// <summary>Written, such a mark would never be found again.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Write_OfANumberNoPictureHas_Throws(int number) =>
+        Assert.Throws<InvalidOperationException>(() => (Mark with { Number = number }).WriteTo(Png));
 
     [Theory]
     [InlineData("")]

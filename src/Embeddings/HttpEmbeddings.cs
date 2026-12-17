@@ -23,13 +23,17 @@ internal sealed class HttpEmbeddings(Transport transport) : IEmbeddings
     public Task<EmbeddingReport> EmbedTextAsync(TextEmbeddingRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        TextSize.ThrowIfTooLong(request.Texts);
 
         return transport.RetryAsync(
             () => transport.PostAsync(Address, request, ImageryJson.Default.TextEmbeddingRequest, ImageryJson.Default.EmbeddingReport, cancellationToken),
             cancellationToken);
     }
 
-    private async Task<EmbeddingReport> EmbedOnceAsync(IReadOnlyList<ReadOnlyMemory<byte>> pictures, EmbeddingRequest request, CancellationToken cancellationToken)
+    private async Task<EmbeddingReport> EmbedOnceAsync(
+        IReadOnlyList<ReadOnlyMemory<byte>> pictures,
+        EmbeddingRequest request,
+        CancellationToken cancellationToken)
     {
         using MultipartFormDataContent body = MultipartRequest.Of(request, ImageryJson.Default.EmbeddingRequest, "picture", pictures);
 

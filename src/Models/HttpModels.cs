@@ -30,12 +30,15 @@ internal sealed class HttpModels(Transport transport) : IModels
 
         while (model.Installation is { Failure: null })
         {
+            await transport.PauseAsync(cancellationToken).ConfigureAwait(false);
             model = await transport.RetryAsync(() => FindAsync(name, ProgressInterval, cancellationToken), cancellationToken).ConfigureAwait(false)
                 ?? throw ServerErrors.Gone($"The server no longer knows the model '{name}'.");
             progress?.Report(model);
         }
 
-        return model.IsInstalled || model.Installation is not null ? model : throw ServerErrors.Gone($"The installation of '{name}' was stopped before it was finished.");
+        return model.IsInstalled || model.Installation is not null
+            ? model
+            : throw ServerErrors.Gone($"The installation of '{name}' was stopped before it was finished.");
     }
 
     /// <inheritdoc/>

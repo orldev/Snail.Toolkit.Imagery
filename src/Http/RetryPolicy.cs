@@ -55,17 +55,18 @@ internal sealed class RetryPolicy(TimeSpan timeout, TimeProvider time, ILogger l
         }
     }
 
-    private void NoteReturn(long? silentSince)
-    {
-        if (silentSince is { } since)
-            Log.CameBack(logger, time.GetElapsedTime(since));
-    }
-
-    private static bool IsOutage(Exception exception, CancellationToken cancellationToken) => exception switch
+    /// <summary>Whether <paramref name="exception"/> says that the server is silent or breaking, and neither refuses nor was given up by the caller.</summary>
+    public static bool IsOutage(Exception exception, CancellationToken cancellationToken) => exception switch
     {
         HttpRequestException => true,
         OperationCanceledException => !cancellationToken.IsCancellationRequested,
         ImageryException answered => ServerErrors.IsOutage(answered),
         _ => false
     };
+
+    private void NoteReturn(long? silentSince)
+    {
+        if (silentSince is { } since)
+            Log.CameBack(logger, time.GetElapsedTime(since));
+    }
 }

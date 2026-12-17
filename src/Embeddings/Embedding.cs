@@ -9,8 +9,7 @@ public sealed record Embedding
     /// <summary>The vector, of length 1 and with <see cref="EmbeddingReport.Dimensions"/> numbers; empty when there is a <see cref="Failure"/>.</summary>
     /// <remarks>
     /// The sum of the products of two vectors' numbers is the cosine between them: the larger it is, the more alike two
-    /// pictures are, or the better a text describes a picture. It is set and not init: the generated JSON writes nothing over the
-    /// default of an init property whose field is left out.
+    /// pictures are, or the better a text describes a picture. It is set and not init, for the reason <see cref="Drawings.DrawingRequest"/> gives.
     /// </remarks>
     public ReadOnlyMemory<float> Vector { get; set; }
 

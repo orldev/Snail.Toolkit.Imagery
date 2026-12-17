@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Snail.Toolkit.Imagery.Drawings;
+using Snail.Toolkit.Imagery.Embeddings;
 using Snail.Toolkit.Imagery.Extensions;
 using Snail.Toolkit.Imagery.Models;
 
@@ -14,6 +15,102 @@ namespace Snail.Toolkit.Imagery.Tests.Chaos;
 /// <summary>Values at the edges: of a wait, of the settings and of what a server answers, and two hundred calls at once.</summary>
 public sealed class BoundaryTests
 {
+    /// <summary>Sent, it makes the server close the connection, which reads as an outage: the file went out again and again until the retry timeout was over.</summary>
+    [Fact]
+    public async Task Work_OverAPictureTooLarge_IsRefusedBeforeItIsSent()
+    {
+        ReadOnlyMemory<byte> picture = new byte[ImageryLimits.MaxPictureBytes + 1];
+        ScriptedServer server = new(ScriptedServer.IsGone());
+        ImageryClient client = server.Client();
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.Cutouts.CutOutAsync(picture));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.Enlargements.EnlargeAsync(picture));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.Drawings.EditAsync([picture], new DrawingRequest { Prompt = "a lemon" }));
+
+        Assert.Empty(server.Requests);
+    }
+
+    /// <summary>The server closes the connection on megabytes of words as it does on a picture too large.</summary>
+    [Fact]
+    public async Task Words_InMegabytes_AreRefusedBeforeTheyAreSent()
+    {
+        string words = new('x', 5_000_000);
+        ScriptedServer server = new(ScriptedServer.IsGone());
+        ImageryClient client = server.Client();
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.Drawings.DrawAsync(new DrawingRequest { Prompt = words }));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.Drawings.EditAsync([new byte[] { 1 }], new DrawingRequest { Prompt = words }));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.Embeddings.EmbedTextAsync(new TextEmbeddingRequest { Texts = [words] }));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.Embeddings.EmbedTextAsync(new TextEmbeddingRequest { Texts = [words[..60_000], words[..60_000]] }));
+
+        Assert.Empty(server.Requests);
+    }
+
+    /// <summary>Up to there the server says what is wrong with them, and in better words: a program shows its refusal as it is.</summary>
+    [Fact]
+    public async Task Words_PastTheLimitOfTheServer_AreLeftToItsRefusal()
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.BadRequest, Reports.OfRefusal(ErrorTypes.Arguments)));
+        ImageryClient client = server.Client();
+        DrawingRequest drawing = new() { Prompt = new string('x', DrawingLimits.MaxPromptLength + 1) };
+        TextEmbeddingRequest texts = new() { Texts = [new string('x', EmbeddingLimits.MaxTextLength + 1)] };
+
+        ImageryException ofDrawing = await Assert.ThrowsAsync<ImageryException>(() => client.Drawings.DrawAsync(drawing));
+        ImageryException ofTexts = await Assert.ThrowsAsync<ImageryException>(() => client.Embeddings.EmbedTextAsync(texts));
+
+        Assert.Equal((ErrorTypes.Arguments, ErrorTypes.Arguments), (ofDrawing.Error.Type, ofTexts.Error.Type));
+    }
+
+    [Fact]
+    public async Task CutOut_OfTheLargestPicture_IsSent()
+    {
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfCutout("cut")));
+
+        await server.Client().Cutouts.CutOutAsync(new byte[ImageryLimits.MaxPictureBytes]);
+
+        Assert.Single(server.Requests);
+    }
+
+    /// <summary>Cut at 4096 characters a refusal is no JSON: its type was lost, and a full disk was asked again for a minute as if the server were down.</summary>
+    [Fact]
+    public async Task InstallModel_RefusedInAVeryLongMessage_IsRefusedAtOnceAndForItsReason()
+    {
+        string body = $$"""{"error":"{{new string('x', 5000)}}","hint":null,"type":"noSpace"}""";
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.InsufficientStorage, body));
+
+        ImageryException refusal = await Assert.ThrowsAsync<ImageryException>(() => server.Client().Models.InstallAsync("z"));
+
+        Assert.Equal(ErrorTypes.NoSpace, refusal.Error.Type);
+        Assert.Single(server.Requests);
+    }
+
+    /// <summary>A server that answers at once instead of holding the question got two thousand of them in 14 ms.</summary>
+    [Fact]
+    public async Task Draw_AgainstAServerThatDoesNotHoldTheQuestion_PausesBetweenQuestions()
+    {
+        InstantTime time = new();
+        long start = time.GetTimestamp();
+        Func<HttpResponseMessage>[] unfinished = [.. Enumerable.Repeat(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawing")), 10)];
+        ScriptedServer server = new([.. unfinished, ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn"))]);
+
+        await server.Client(time: time).Drawings.DrawAsync(new DrawingRequest { Prompt = "a lemon" });
+
+        Assert.Equal(TimeSpan.FromSeconds(2), time.GetElapsedTime(start));
+    }
+
+    [Fact]
+    public async Task InstallModel_AgainstAServerThatDoesNotHoldTheQuestion_PausesBetweenQuestions()
+    {
+        InstantTime time = new();
+        long start = time.GetTimestamp();
+        Func<HttpResponseMessage>[] unfinished = [.. Enumerable.Repeat(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfModelOnItsWay(1)), 10)];
+        ScriptedServer server = new([.. unfinished, ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfInstalledModel())]);
+
+        await server.Client(time: time).Models.InstallAsync("z");
+
+        Assert.Equal(TimeSpan.FromSeconds(2), time.GetElapsedTime(start));
+    }
+
     /// <summary>The server reads a wait as digits with a point (Waits.Of) and refuses "1E-05", which is how .NET writes ten microseconds.</summary>
     [Theory]
     [InlineData(1)]

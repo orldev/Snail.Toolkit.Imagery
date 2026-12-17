@@ -13,7 +13,11 @@ public interface IEnlargements
     /// <param name="request">How to enlarge it; twice when null.</param>
     /// <param name="progress">Told each time the enlargement is heard of, unfinished or not; nobody when null.</param>
     /// <param name="cancellationToken">Stops the waiting and the enlarging.</param>
-    Task<EnlargementReport> EnlargeAsync(ReadOnlyMemory<byte> picture, EnlargementRequest? request = null, IProgress<EnlargementReport>? progress = null, CancellationToken cancellationToken = default);
+    Task<EnlargementReport> EnlargeAsync(
+        ReadOnlyMemory<byte> picture,
+        EnlargementRequest? request = null,
+        IProgress<EnlargementReport>? progress = null,
+        CancellationToken cancellationToken = default);
 
     /// <summary>Asks for an enlargement and answers at once; the same id with the same request and picture answers with the enlargement already there.</summary>
     Task<EnlargementReport> StartAsync(Guid id, ReadOnlyMemory<byte> picture, EnlargementRequest request, CancellationToken cancellationToken = default);

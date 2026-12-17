@@ -14,4 +14,6 @@ public sealed record EnlargementReport : WorkReport
     public required int Height { get; init; }
 
     internal override bool IsFinished => State is not (EnlargementState.Waiting or EnlargementState.Enlarging);
+
+    internal override bool HasPictures => State == EnlargementState.Enlarged;
 }

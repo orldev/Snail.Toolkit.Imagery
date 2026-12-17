@@ -1,19 +1,13 @@
 using System.Net;
 using System.Text.Json;
-using Snail.Toolkit.HttpBuilder.Extensions;
 
 namespace Snail.Toolkit.Imagery.Http;
 
 /// <summary>What an answer without the thing asked for says: a refusal of the server, an outage, or something that is not the server at all.</summary>
 internal static class ServerErrors
 {
-    /// <summary>The error <paramref name="exception"/> carries in its body.</summary>
-    public static ImageryException Of(HttpBuilderException exception)
-    {
-        HttpStatusCode status = exception.StatusCode ?? HttpStatusCode.InternalServerError;
-
-        return new ImageryException(status, ErrorIn(exception.Body) ?? Unreadable(status), exception);
-    }
+    /// <summary>The error an answer with a bad <paramref name="status"/> carries in its <paramref name="body"/>.</summary>
+    public static ImageryException Of(HttpStatusCode status, ReadOnlySpan<byte> body) => new(status, ErrorIn(body) ?? Unreadable(status));
 
     /// <summary>A good status over a body that is not what was asked for.</summary>
     public static ImageryException OfUnreadable(Exception exception) => new(HttpStatusCode.OK, Unreadable(HttpStatusCode.OK), exception);
@@ -35,11 +29,8 @@ internal static class ServerErrors
     /// <summary>Whether the server has no room for the work at this moment and will have it later.</summary>
     public static bool IsBusy(ImageryException exception) => string.Equals(exception.Error.Type, ErrorTypes.Busy, StringComparison.Ordinal);
 
-    private static ImageryError? ErrorIn(string? body)
+    private static ImageryError? ErrorIn(ReadOnlySpan<byte> body)
     {
-        if (string.IsNullOrWhiteSpace(body))
-            return null;
-
         try
         {
             return JsonSerializer.Deserialize(body, ImageryJson.Default.ImageryError);

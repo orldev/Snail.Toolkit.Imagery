@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Snail.Toolkit.Imagery.Models;
 
 namespace Snail.Toolkit.Imagery.Tests;
@@ -127,15 +128,26 @@ public sealed class ModelTests
         Assert.Equal("/models/unlisted", server.Requests[0].Address);
     }
 
+    /// <summary>The words stand twice, at the enum for the JSON of a program and in the converter of this client: a purpose added to one alone fails here.</summary>
     [Theory]
-    [InlineData("editing", ModelPurpose.Editing)]
-    [InlineData("enlarging", ModelPurpose.Enlarging)]
-    public async Task GetModels_WithOneOfAPurpose_KnowsIt(string word, ModelPurpose purpose)
+    [MemberData(nameof(Purposes))]
+    public async Task Purpose_OfEveryKind_IsReadAndWrittenByItsOwnWord(ModelPurpose purpose, string word)
     {
-        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, $"[{Reports.OfInstalledModel(word)}]"));
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfInstalledModel(word)));
 
-        ImageryModel model = Assert.Single(await server.Client().Models.GetAllAsync());
+        ImageryModel model = await server.Client().Models.AddAsync(new ModelAddition { Repository = "a/b", Purpose = purpose });
 
         Assert.Equal(purpose, model.Purpose);
+        Assert.Contains($"\"purpose\":\"{word}\"", server.Requests[0].Body, StringComparison.Ordinal);
+    }
+
+    public static TheoryData<ModelPurpose, string> Purposes()
+    {
+        TheoryData<ModelPurpose, string> purposes = [];
+
+        foreach (ModelPurpose purpose in Enum.GetValues<ModelPurpose>())
+            purposes.Add(purpose, JsonSerializer.Serialize(purpose).Trim('"'));
+
+        return purposes;
     }
 }

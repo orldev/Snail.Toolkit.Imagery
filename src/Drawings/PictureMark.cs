@@ -23,6 +23,9 @@ public sealed record PictureMark(Guid Drawing, int Number)
 
     private static ReadOnlySpan<byte> Text => "tEXt"u8;
 
+    /// <summary>Where the type of a chunk begins, after its length.</summary>
+    private const int TypeOffset = 4;
+
     /// <summary>The length and the type before the contents of a chunk.</summary>
     private const int Prefix = 8;
 
@@ -49,7 +52,7 @@ public sealed record PictureMark(Guid Drawing, int Number)
 
             ReadOnlySpan<byte> contents = rest.Slice(Prefix, (int)length);
 
-            if (rest[Checksum..].StartsWith(Text) && contents.StartsWith(Keyword))
+            if (rest[TypeOffset..].StartsWith(Text) && contents.StartsWith(Keyword))
                 return Read(contents[Keyword.Length..]);
 
             rest = rest[(Prefix + contents.Length + Checksum)..];
@@ -61,11 +64,15 @@ public sealed record PictureMark(Guid Drawing, int Number)
     /// <summary>A copy of a picture that carries this mark.</summary>
     /// <param name="picture">The bytes of a PNG file.</param>
     /// <exception cref="ArgumentException">The file is no PNG.</exception>
+    /// <exception cref="InvalidOperationException">The <see cref="Number"/> is none of a picture, so nobody could find the mark again.</exception>
     public byte[] WriteTo(ReadOnlySpan<byte> picture)
     {
+        if (Number < 1)
+            throw new InvalidOperationException($"Pictures are numbered from 1, and this mark has {Number}.");
+
         int start = Signature.Length + Prefix + HeaderLength + Checksum;
 
-        if (picture.Length < start || !picture.StartsWith(Signature) || !picture[(Signature.Length + Checksum)..].StartsWith(Header))
+        if (picture.Length < start || !picture.StartsWith(Signature) || !picture[(Signature.Length + TypeOffset)..].StartsWith(Header))
             throw new ArgumentException("The picture is no PNG.", nameof(picture));
 
         byte[] chunk = Chunk();
@@ -84,7 +91,8 @@ public sealed record PictureMark(Guid Drawing, int Number)
 
         if (slash < 0
             || !Guid.TryParseExact(Encoding.ASCII.GetString(text[..slash]), "D", out Guid drawing)
-            || !int.TryParse(text[(slash + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out int number))
+            || !int.TryParse(text[(slash + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out int number)
+            || number < 1)
             return null;
 
         return new PictureMark(drawing, number);
@@ -98,10 +106,10 @@ public sealed record PictureMark(Guid Drawing, int Number)
         Span<byte> contents = chunk.AsSpan(Prefix, length);
 
         BinaryPrimitives.WriteInt32BigEndian(chunk, length);
-        Text.CopyTo(chunk.AsSpan(Checksum));
+        Text.CopyTo(chunk.AsSpan(TypeOffset));
         Keyword.CopyTo(contents);
         value.CopyTo(contents[Keyword.Length..]);
-        BinaryPrimitives.WriteUInt32BigEndian(chunk.AsSpan(Prefix + length), ChecksumOf(chunk.AsSpan(Checksum, Text.Length + length)));
+        BinaryPrimitives.WriteUInt32BigEndian(chunk.AsSpan(Prefix + length), ChecksumOf(chunk.AsSpan(TypeOffset, Text.Length + length)));
 
         return chunk;
     }

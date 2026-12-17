@@ -12,7 +12,11 @@ internal static class MultipartRequest
     /// <param name="requestType">How the request is written.</param>
     /// <param name="part">What the server calls each file.</param>
     /// <param name="files">The files, in their order.</param>
-    public static MultipartFormDataContent Of<TRequest>(TRequest request, JsonTypeInfo<TRequest> requestType, string part, IReadOnlyList<ReadOnlyMemory<byte>> files)
+    public static MultipartFormDataContent Of<TRequest>(
+        TRequest request,
+        JsonTypeInfo<TRequest> requestType,
+        string part,
+        IReadOnlyList<ReadOnlyMemory<byte>> files)
     {
         ByteArrayContent json = new(JsonSerializer.SerializeToUtf8Bytes(request, requestType));
         json.Headers.ContentType = new MediaTypeHeaderValue("application/json");

@@ -31,9 +31,35 @@ public sealed class RegistrationTests
         Assert.Equal("Bearer k1", server.Last.Headers.Authorization!.ToString());
     }
 
+    /// <summary>HttpClient drops the last part of a base address that does not end in a slash, and HttpBuilder does not: both are held to the whole path.</summary>
+    [Theory]
+    [InlineData("http://mini.test")]
+    [InlineData("http://mini.test/")]
+    [InlineData("http://mini.test/imagery")]
+    [InlineData("http://mini.test/imagery/")]
+    public void AddImagery_WithAnAddress_GivesTheClientAllOfIt(string address)
+    {
+        HttpClient? http = null;
+        using ServiceProvider services = new ServiceCollection()
+            .AddImagery(
+                options =>
+                {
+                    options.Address = address;
+                    options.ApiKey = "k1";
+                },
+                client => client.ConfigureHttpClient(made => http = made))
+            .BuildServiceProvider();
+
+        services.GetRequiredService<IImageryClient>();
+
+        Assert.Equal(address.TrimEnd('/') + "/", http!.BaseAddress!.AbsoluteUri);
+    }
+
     [Theory]
     [InlineData("", "k1", 100)]
     [InlineData("mini:11540", "k1", 100)]
+    [InlineData("http://mini.test?client=1", "k1", 100)]
+    [InlineData("http://mini.test/#imagery", "k1", 100)]
     [InlineData("http://mini.test", "", 100)]
     [InlineData("http://mini.test", "k 1", 100)]
     [InlineData("http://mini.test", "k1", 50)]
@@ -91,6 +117,24 @@ public sealed class RegistrationTests
             .BuildServiceProvider();
 
         Assert.IsAssignableFrom(part, services.GetRequiredService(part));
+    }
+
+    [Fact]
+    public void AddImagery_ByTwoFeaturesOfOneProgram_RegistersTheClientAndItsPartsOnce()
+    {
+        ServiceCollection services = new();
+
+        services.AddImagery(options => options.Address = "http://mini.test");
+        services.AddImagery(options => options.ApiKey = "k1");
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        Assert.Single(provider.GetServices<IImageryClient>());
+        Assert.Single(provider.GetServices<IDrawings>());
+        Assert.Single(provider.GetServices<ICutouts>());
+        Assert.Single(provider.GetServices<IEnlargements>());
+        Assert.Single(provider.GetServices<IEmbeddings>());
+        Assert.Single(provider.GetServices<IModels>());
     }
 
     private sealed class Keeping : HttpMessageHandler

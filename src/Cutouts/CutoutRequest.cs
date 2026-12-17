@@ -3,8 +3,8 @@ namespace Snail.Toolkit.Imagery.Cutouts;
 /// <summary>What to cut out of a picture.</summary>
 /// <remarks>
 /// Two requests with equal members over the same picture ask for the same cutout: the server answers the second one sent
-/// under the same id with the cutout it already has, and refuses a different one. The properties with a default are set
-/// and not init: the generated JSON writes nothing over the default of an init property whose field is left out.
+/// under the same id with the cutout it already has, and refuses a different one. A property with a default is set and not
+/// init, for the reason <see cref="Drawings.DrawingRequest"/> gives.
 /// </remarks>
 public sealed record CutoutRequest
 {
