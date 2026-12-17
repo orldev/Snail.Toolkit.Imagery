@@ -1,7 +1,7 @@
 namespace Snail.Toolkit.Imagery;
 
-/// <summary>The words of <see cref="ImageryRefusal.Type"/>.</summary>
-public static class RefusalTypes
+/// <summary>The words of <see cref="ImageryError.Type"/>.</summary>
+public static class ErrorTypes
 {
     /// <summary>The request cannot be met as it is written, or its picture cannot be read.</summary>
     public const string Arguments = "arguments";

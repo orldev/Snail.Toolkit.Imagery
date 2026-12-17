@@ -49,17 +49,17 @@ public sealed class EmbeddingTests
         Assert.Equal([0.6f, -0.8f, 1.1754944E-38f], report.Embeddings[0].Vector.ToArray());
         Assert.Null(report.Embeddings[0].Failure);
         Assert.True(report.Embeddings[1].Vector.IsEmpty);
-        Assert.Equal(RefusalTypes.Arguments, report.Embeddings[1].Failure!.Type);
+        Assert.Equal(ErrorTypes.Arguments, report.Embeddings[1].Failure!.Type);
     }
 
     [Fact]
     public async Task Embed_WithAModelThatIsNotInstalled_IsRefused()
     {
-        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Conflict, Reports.OfRefusal(RefusalTypes.NotInstalled)));
+        ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Conflict, Reports.OfRefusal(ErrorTypes.NotInstalled)));
 
         ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().Embeddings.EmbedAsync(Pictures));
 
-        Assert.Equal((HttpStatusCode.Conflict, RefusalTypes.NotInstalled), (refused.StatusCode, refused.Refusal.Type));
+        Assert.Equal((HttpStatusCode.Conflict, ErrorTypes.NotInstalled), (refused.StatusCode, refused.Error.Type));
         Assert.Single(server.Requests);
     }
 

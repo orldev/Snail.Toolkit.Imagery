@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Snail.Toolkit.Imagery.Models;
 
 /// <summary>A model the server can run.</summary>
@@ -22,7 +24,8 @@ public sealed record ImageryModel
     public required bool IsDefault { get; init; }
 
     /// <summary>Steps it takes when a request names none; null for a model that does not draw.</summary>
-    public int? UsualSteps { get; init; }
+    [JsonPropertyName("usualSteps")]
+    public int? DefaultSteps { get; init; }
 
     /// <summary>What its weights take on the server's disk, or would take once installed.</summary>
     public required long Bytes { get; init; }

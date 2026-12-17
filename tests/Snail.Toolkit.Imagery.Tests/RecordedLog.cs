@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace Snail.Toolkit.Imagery.Tests;
 
 /// <summary>Keeps every line the client logs, in its order.</summary>
-internal sealed class Written : ILogger<ImageryClient>
+internal sealed class RecordedLog : ILogger<ImageryClient>
 {
     public List<(LogLevel Level, string Text)> Lines { get; } = [];
 

@@ -14,7 +14,7 @@ public sealed class CutoutTests
     public async Task StartCutout_OfAPicture_SendsTheRequestAndThePictureAsParts()
     {
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfCutout("waiting")));
-        CutoutRequest request = new() { Boxes = [new PictureBox(0.1, 0.2, 0.3, 0.4)], Urgency = Urgency.High };
+        CutoutRequest request = new() { Boxes = [new Box(0.1, 0.2, 0.3, 0.4)], Urgency = Urgency.High };
 
         CutoutReport report = await server.Client().Cutouts.StartAsync(Id, Picture, request);
 
@@ -36,7 +36,7 @@ public sealed class CutoutTests
             ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfCutout("waiting")),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfCutout("cutting")),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfCutout("cut")));
-        Heard<CutoutReport> heard = new();
+        RecordedProgress<CutoutReport> heard = new();
 
         CutoutReport report = await server.Client().Cutouts.CutOutAsync(Picture, progress: heard);
 
@@ -51,7 +51,7 @@ public sealed class CutoutTests
 
         CutoutReport report = await server.Client().Cutouts.CutOutAsync(Picture);
 
-        Assert.Equal(RefusalTypes.Engine, report.Failure!.Type);
+        Assert.Equal(ErrorTypes.Engine, report.Failure!.Type);
     }
 
     [Fact]

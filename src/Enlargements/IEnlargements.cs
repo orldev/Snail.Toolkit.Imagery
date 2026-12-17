@@ -4,7 +4,7 @@ namespace Snail.Toolkit.Imagery.Enlargements;
 /// <remarks>A refusal is an <see cref="ImageryException"/>.</remarks>
 public interface IEnlargements
 {
-    /// <summary>Makes a picture larger, its details drawn anew by a model, and waits for the end, whether it ends enlarged or with <see cref="EnlargementReport.Failure"/>.</summary>
+    /// <summary>Makes a picture larger, its details drawn anew by a model, and waits for the end, whether it ends enlarged or with <see cref="WorkReport.Failure"/>.</summary>
     /// <remarks>
     /// What is transparent comes back on white. Waits out a server that stops answering for up to <see cref="ImageryOptions.RetryTimeout"/>.
     /// When <paramref name="cancellationToken"/> is cancelled, the enlargement is removed from the server as well.

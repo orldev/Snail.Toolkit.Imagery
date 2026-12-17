@@ -1,7 +1,7 @@
 namespace Snail.Toolkit.Imagery.Tests;
 
 /// <summary>A clock whose timers fire at once and move it forward, so a test never waits out a pause; a server moves it by the time it holds a question.</summary>
-internal sealed class MovedTime : TimeProvider
+internal sealed class InstantTime : TimeProvider
 {
     private long _now;
 

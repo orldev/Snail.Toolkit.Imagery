@@ -6,7 +6,7 @@ namespace Snail.Toolkit.Imagery.Drawings;
 /// <remarks>A refusal is an <see cref="ImageryException"/>.</remarks>
 public interface IDrawings
 {
-    /// <summary>Draws from words and waits for the end, whether it ends with pictures or with <see cref="DrawingReport.Failure"/>.</summary>
+    /// <summary>Draws from words and waits for the end, whether it ends with pictures or with <see cref="WorkReport.Failure"/>.</summary>
     /// <remarks>
     /// Waits out a server that stops answering for up to <see cref="ImageryOptions.RetryTimeout"/>. When
     /// <paramref name="cancellationToken"/> is cancelled, the drawing is removed from the server as well.
@@ -19,7 +19,7 @@ public interface IDrawings
     /// <summary>Asks for a drawing and answers at once; the same id with the same request answers with the drawing already there.</summary>
     Task<DrawingReport> StartAsync(Guid id, DrawingRequest request, CancellationToken cancellationToken = default);
 
-    /// <summary>Draws from photos and words about them, and waits for the end, whether it ends with pictures or with <see cref="DrawingReport.Failure"/>.</summary>
+    /// <summary>Draws from photos and words about them, and waits for the end, whether it ends with pictures or with <see cref="WorkReport.Failure"/>.</summary>
     /// <remarks>
     /// What comes of it is a drawing like any other: <see cref="FindAsync"/>, <see cref="ReadPictureAsync"/> and
     /// <see cref="TryRemoveAsync"/> take its id. Outages and cancelling are met as in <see cref="DrawAsync"/>.

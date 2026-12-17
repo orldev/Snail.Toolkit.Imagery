@@ -22,7 +22,7 @@ internal sealed class ScriptedServer(params Func<HttpResponseMessage>[] answers)
         HttpClient http = new(this) { BaseAddress = new Uri("http://imagery.test/") };
         ImageryOptions options = new() { RetryTimeout = retryTimeout ?? TimeSpan.FromMinutes(1) };
 
-        return new ImageryClient(http, Microsoft.Extensions.Options.Options.Create(options), time ?? new MovedTime(), logger, history);
+        return new ImageryClient(http, Microsoft.Extensions.Options.Options.Create(options), time ?? new InstantTime(), logger, history);
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

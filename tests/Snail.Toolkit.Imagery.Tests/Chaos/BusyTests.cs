@@ -13,7 +13,7 @@ public sealed class BusyTests
     [Fact]
     public async Task Embed_WhileTheServerIsBusyLongerThanTheRetryTimeout_WaitsForIt()
     {
-        MovedTime time = new();
+        InstantTime time = new();
         ScriptedServer server = new([.. Enumerable.Repeat(IsBusy(time), 7), IsDone()]);
 
         EmbeddingReport report = await server.Client(TimeSpan.FromMinutes(1), time).Embeddings.EmbedAsync(Pictures);
@@ -26,7 +26,7 @@ public sealed class BusyTests
     [Fact]
     public async Task Embed_WithABusyServerBetweenTwoSilences_HasItsWholeRetryTimeoutForEach()
     {
-        MovedTime time = new();
+        InstantTime time = new();
         Func<HttpResponseMessage>[] silence = [.. Enumerable.Repeat(ScriptedServer.IsGone(), 20)];
         ScriptedServer server = new([.. silence, IsBusy(time), .. silence, IsDone()]);
 
@@ -39,7 +39,7 @@ public sealed class BusyTests
     [Fact]
     public async Task Embed_WithNoRetryTimeout_StillWaitsForABusyServer()
     {
-        MovedTime time = new();
+        InstantTime time = new();
         ScriptedServer server = new(IsBusy(time), IsDone());
 
         EmbeddingReport report = await server.Client(TimeSpan.Zero, time).Embeddings.EmbedAsync(Pictures);
@@ -51,7 +51,7 @@ public sealed class BusyTests
     public async Task Embed_CancelledWhileTheServerIsBusy_Ends()
     {
         using CancellationTokenSource source = new();
-        MovedTime time = new();
+        InstantTime time = new();
         ScriptedServer server = new(IsBusy(time), IsBusy(time), () =>
         {
             source.Cancel();
@@ -67,8 +67,8 @@ public sealed class BusyTests
     [Fact]
     public async Task Embed_WhileTheServerIsBusy_IsLoggedOnce()
     {
-        Written log = new();
-        MovedTime time = new();
+        RecordedLog log = new();
+        InstantTime time = new();
         ScriptedServer server = new(ScriptedServer.IsGone(), IsBusy(time), IsBusy(time), IsBusy(time), IsDone());
 
         await server.Client(time: time, logger: log).Embeddings.EmbedAsync(Pictures);
@@ -78,11 +78,11 @@ public sealed class BusyTests
         Assert.Contains("busy", log.Lines[2].Text, StringComparison.Ordinal);
     }
 
-    private static Func<HttpResponseMessage> IsBusy(MovedTime time) => () =>
+    private static Func<HttpResponseMessage> IsBusy(InstantTime time) => () =>
     {
         time.Pass(ImageryLimits.MaxWait);
 
-        return ScriptedServer.Answers(HttpStatusCode.ServiceUnavailable, Reports.OfRefusal(RefusalTypes.Busy))();
+        return ScriptedServer.Answers(HttpStatusCode.ServiceUnavailable, Reports.OfRefusal(ErrorTypes.Busy))();
     };
 
     private static Func<HttpResponseMessage> IsDone() => ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfEmbeddings());

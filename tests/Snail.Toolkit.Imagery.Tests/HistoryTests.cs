@@ -40,7 +40,7 @@ public sealed class HistoryTests
     public async Task CutOut_WithAStore_RecordsTheBoxesAndWhatWasFound()
     {
         KeptHistory history = new();
-        PictureBox box = new(0.1, 0.2, 0.3, 0.4);
+        Box box = new(0.1, 0.2, 0.3, 0.4);
 
         CutoutReport report = await Answering(Reports.OfCutout("cut"), history).Cutouts.CutOutAsync(new byte[] { 1 }, new CutoutRequest { Boxes = [box] });
 
@@ -98,7 +98,7 @@ public sealed class HistoryTests
     [Fact]
     public async Task Draw_WhenTheStoreFails_StillAnswers()
     {
-        Written written = new();
+        RecordedLog written = new();
         ScriptedServer server = new(ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn")));
 
         DrawingReport report = await server.Client(logger: written, history: new BrokenHistory()).Drawings.DrawAsync(Lemon);

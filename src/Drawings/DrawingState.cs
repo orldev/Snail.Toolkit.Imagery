@@ -18,7 +18,7 @@ public enum DrawingState
     [JsonStringEnumMemberName("drawn")]
     Drawn = 2,
 
-    /// <summary>Finished without pictures: <see cref="DrawingReport.Failure"/> says why.</summary>
+    /// <summary>Finished without pictures: <see cref="WorkReport.Failure"/> says why.</summary>
     [JsonStringEnumMemberName("failed")]
     Failed = 3
 }

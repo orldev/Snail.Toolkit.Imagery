@@ -5,7 +5,7 @@ using Snail.Toolkit.Imagery.Embeddings;
 using Snail.Toolkit.Imagery.Enlargements;
 using Snail.Toolkit.Imagery.Models;
 
-namespace Snail.Toolkit.Imagery;
+namespace Snail.Toolkit.Imagery.Http;
 
 /// <summary>The generated JSON of everything this client reads and writes, so the types survive trimming.</summary>
 /// <remarks>What a request leaves open is left out of it: to a server of an earlier version a null may be no value of the property.</remarks>
@@ -37,5 +37,5 @@ namespace Snail.Toolkit.Imagery;
 [JsonSerializable(typeof(ModelAddition))]
 [JsonSerializable(typeof(IReadOnlyList<UnlistedModel>))]
 [JsonSerializable(typeof(ImageryStatus))]
-[JsonSerializable(typeof(ImageryRefusal))]
+[JsonSerializable(typeof(ImageryError))]
 internal sealed partial class ImageryJson : JsonSerializerContext;

@@ -1,12 +1,14 @@
+using Snail.Toolkit.Imagery.Http;
+
 namespace Snail.Toolkit.Imagery.Models;
 
 /// <summary><see cref="IModels"/> at /models of the server.</summary>
-internal sealed class RemoteModels(HttpTransport transport) : IModels
+internal sealed class HttpModels(Transport transport) : IModels
 {
     private const string Address = "models";
 
     /// <remarks>Short of the most the server holds an answer: between two answers nobody hears how far a download is.</remarks>
-    private static readonly TimeSpan PauseOfProgress = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan ProgressInterval = TimeSpan.FromSeconds(10);
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<ImageryModel>> GetAllAsync(CancellationToken cancellationToken = default) =>
@@ -28,12 +30,12 @@ internal sealed class RemoteModels(HttpTransport transport) : IModels
 
         while (model.Installation is { Failure: null })
         {
-            model = await transport.RetryAsync(() => FindAsync(name, PauseOfProgress, cancellationToken), cancellationToken).ConfigureAwait(false)
-                ?? throw Refusals.Gone($"The server no longer knows the model '{name}'.");
+            model = await transport.RetryAsync(() => FindAsync(name, ProgressInterval, cancellationToken), cancellationToken).ConfigureAwait(false)
+                ?? throw ServerErrors.Gone($"The server no longer knows the model '{name}'.");
             progress?.Report(model);
         }
 
-        return model.IsInstalled || model.Installation is not null ? model : throw Refusals.Gone($"The installation of '{name}' was stopped before it was finished.");
+        return model.IsInstalled || model.Installation is not null ? model : throw ServerErrors.Gone($"The installation of '{name}' was stopped before it was finished.");
     }
 
     /// <inheritdoc/>

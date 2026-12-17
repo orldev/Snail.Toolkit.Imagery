@@ -42,7 +42,7 @@ public sealed record HistoryEntry
     public IReadOnlyList<DrawnPicture> Pictures { get; set; } = [];
 
     /// <summary>The boxes a cutout was asked for with; empty when the subject of the picture was cut out, and for any other kind.</summary>
-    public IReadOnlyList<PictureBox> Boxes { get; set; } = [];
+    public IReadOnlyList<Box> Boxes { get; set; } = [];
 
     /// <summary>What was cut out; empty when nothing was.</summary>
     public IReadOnlyList<Silhouette> Silhouettes { get; set; } = [];
@@ -66,14 +66,8 @@ public sealed record HistoryEntry
         ArgumentNullException.ThrowIfNull(report);
         ArgumentOutOfRangeException.ThrowIfNegative(photos);
 
-        return new HistoryEntry
+        return Of(photos > 0 ? WorkKind.Editing : WorkKind.Drawing, report) with
         {
-            Id = report.Id,
-            Kind = photos > 0 ? WorkKind.Editing : WorkKind.Drawing,
-            Model = report.Model,
-            Revision = report.Revision,
-            Engine = report.Engine,
-            EndedAt = report.EndedAt ?? report.AskedAt,
             Prompt = request.Prompt,
             Steps = report.Steps,
             Photos = photos,
@@ -89,14 +83,8 @@ public sealed record HistoryEntry
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(report);
 
-        return new HistoryEntry
+        return Of(WorkKind.Cutout, report) with
         {
-            Id = report.Id,
-            Kind = WorkKind.Cutout,
-            Model = report.Model,
-            Revision = report.Revision,
-            Engine = report.Engine,
-            EndedAt = report.EndedAt ?? report.AskedAt,
             Boxes = request.Boxes,
             Silhouettes = report.Silhouettes,
             Width = report.Width,
@@ -112,17 +100,21 @@ public sealed record HistoryEntry
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(report);
 
-        return new HistoryEntry
+        return Of(WorkKind.Enlargement, report) with
         {
-            Id = report.Id,
-            Kind = WorkKind.Enlargement,
-            Model = report.Model,
-            Revision = report.Revision,
-            Engine = report.Engine,
-            EndedAt = report.EndedAt ?? report.AskedAt,
             Scale = request.Scale,
             Width = report.Width,
             Height = report.Height
         };
     }
+
+    private static HistoryEntry Of(WorkKind kind, WorkReport report) => new()
+    {
+        Id = report.Id,
+        Kind = kind,
+        Model = report.Model,
+        Revision = report.Revision,
+        Engine = report.Engine,
+        EndedAt = report.EndedAt ?? report.CreatedAt
+    };
 }

@@ -35,7 +35,7 @@ byte[]? picture = await imagery.Drawings.ReadPictureAsync(report.Id, 1);
 bool isRemoved = await imagery.Drawings.TryRemoveAsync(report.Id);
 
 string sentDrawing = answers.Sent;
-CutoutReport cutout = await imagery.Cutouts.CutOutAsync(new byte[] { 1, 2, 3 }, new CutoutRequest { Boxes = [new PictureBox(0.1, 0.2, 0.3, 0.4)] });
+CutoutReport cutout = await imagery.Cutouts.CutOutAsync(new byte[] { 1, 2, 3 }, new CutoutRequest { Boxes = [new Box(0.1, 0.2, 0.3, 0.4)] });
 
 string sentCutout = answers.Sent;
 DrawingReport edited = await imagery.Drawings.EditAsync([new byte[] { 1, 2, 3 }], new DrawingRequest { Prompt = "the lemon of the photo" });
@@ -70,11 +70,11 @@ bool isRead = report is { State: DrawingState.Drawn, Pictures: [{ Seed: 7 }] }
     && cutout is { State: CutoutState.Cut, Silhouettes: [{ Coverage: 0.5 }] }
     && edited is { State: DrawingState.Drawn }
     && enlargement is { State: EnlargementState.Enlarged, Width: 48 }
-    && embedded is { Dimensions: 2, Embeddings: [{ Vector.Length: 2, Failure: null }, { Vector.IsEmpty: true, Failure.Type: RefusalTypes.Arguments }] }
+    && embedded is { Dimensions: 2, Embeddings: [{ Vector.Length: 2, Failure: null }, { Vector.IsEmpty: true, Failure.Type: ErrorTypes.Arguments }] }
     && described is { Embeddings.Count: 2 }
     && models is [{ Purpose: ModelPurpose.Editing }, { Purpose: ModelPurpose.Unknown }]
     && unlisted is [{ Repository: "a/u", Bytes: 5 }]
-    && history.Entries is [{ Prompt: "a lemon", Photos: 0, Pictures: [{ Seed: 7 }] }, { Photos: 1 }];
+    && history.Entries is [{ Kind: WorkKind.Drawing, Prompt: "a lemon", Pictures: [{ Seed: 7 }] }, { Kind: WorkKind.Cutout }, { Kind: WorkKind.Editing, Photos: 1 }, { Kind: WorkKind.Enlargement, Scale: 3 }];
 
 Console.WriteLine($"written: {isWritten}, read: {isRead}");
 

@@ -4,7 +4,7 @@ namespace Snail.Toolkit.Imagery.Cutouts;
 /// <remarks>A refusal is an <see cref="ImageryException"/>.</remarks>
 public interface ICutouts
 {
-    /// <summary>Cuts the subject out of a picture, or the things inside boxes, and waits for the end, whether it ends with silhouettes or with <see cref="CutoutReport.Failure"/>.</summary>
+    /// <summary>Cuts the subject out of a picture, or the things inside boxes, and waits for the end, whether it ends with silhouettes or with <see cref="WorkReport.Failure"/>.</summary>
     /// <remarks>
     /// Waits out a server that stops answering for up to <see cref="ImageryOptions.RetryTimeout"/>. When
     /// <paramref name="cancellationToken"/> is cancelled, the cutout is removed from the server as well.

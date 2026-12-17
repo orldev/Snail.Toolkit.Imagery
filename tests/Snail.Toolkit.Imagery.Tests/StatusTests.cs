@@ -29,6 +29,6 @@ public sealed class StatusTests
 
         ImageryException failure = await Assert.ThrowsAsync<ImageryException>(() => server.Client().GetStatusAsync());
 
-        Assert.Equal(RefusalTypes.Internal, failure.Refusal.Type);
+        Assert.Equal(ErrorTypes.Internal, failure.Error.Type);
     }
 }

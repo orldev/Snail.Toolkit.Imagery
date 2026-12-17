@@ -1,7 +1,7 @@
 namespace Snail.Toolkit.Imagery.Tests;
 
 /// <summary>Keeps everything it is told, in its order.</summary>
-internal sealed class Heard<T> : IProgress<T>
+internal sealed class RecordedProgress<T> : IProgress<T>
 {
     public List<T> Reports { get; } = [];
 

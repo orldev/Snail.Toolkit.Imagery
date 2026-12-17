@@ -20,7 +20,7 @@ public sealed class Covers(IImageryClient imagery)
         DrawingReport report = await imagery.Drawings.DrawAsync(new DrawingRequest { Prompt = prompt, Width = 1024, Height = 768 }, cancellationToken: cancellationToken);
 
         if (report.State != DrawingState.Drawn)
-            throw new InvalidOperationException(report.Failure?.Error);
+            throw new InvalidOperationException(report.Failure?.Message);
 
         byte[]? picture = await imagery.Drawings.ReadPictureAsync(report.Id, 1, cancellationToken: cancellationToken);
         await imagery.Drawings.TryRemoveAsync(report.Id, cancellationToken);
@@ -42,7 +42,7 @@ Cutting out takes the bytes of one such file. Without boxes it finds the subject
 the thing inside each:
 
 ```csharp
-CutoutRequest windows = new() { Boxes = [new PictureBox(Left: 0.31, Top: 0.22, Right: 0.48, Bottom: 0.41)] };
+CutoutRequest windows = new() { Boxes = [new Box(Left: 0.31, Top: 0.22, Right: 0.48, Bottom: 0.41)] };
 CutoutReport report = await imagery.Cutouts.CutOutAsync(photo, windows, cancellationToken: cancellationToken);
 
 foreach (Silhouette window in report.Silhouettes)
@@ -102,7 +102,7 @@ Guid? drawing = PictureMark.Find(await File.ReadAllBytesAsync("cover.png", cance
 ```
 
 The client has a part for each kind of work: `Drawings`, `Cutouts`, `Enlargements`, `Embeddings`, and `Models` for what does the work. Each can be handed on alone:
-a class that only cuts takes an `ICutouts`.
+a class that only cuts takes an `ICutouts` in its constructor, since `AddImagery` registers every part beside the client.
 
 ## What to know
 
@@ -113,10 +113,10 @@ a class that only cuts takes an `ICutouts`.
 - **Photos need a model that edits.** The server picks its usual one; a name in `DrawingRequest.Model` has to be of a model whose
   purpose is `ModelPurpose.Editing`. A server whose `Models.GetAllAsync` lists none takes no photos.
 - **One work at a time.** Everything asked for waits in one line; `Urgency` decides who goes first and
-  `Ahead` of the report says how many are before you. A drawing from photos or an enlargement gives way to urgent work, twice at most: its state
+  `QueuedAhead` of the report says how many are before you. A drawing from photos or an enlargement gives way to urgent work, twice at most: its state
   goes back to waiting, and it begins anew after that.
 - **Failed work is an answer, not an exception.** `Failure` of the report carries the reason. An
-  `ImageryException` means the server refused the call itself: `Refusal.Type` is a word of `RefusalTypes` to branch on.
+  `ImageryException` means the server refused the call itself: `Error.Type` is a word of `ErrorTypes` to branch on.
 - **What a cutout gives.** Every file is as large as the picture turned the right way up: the thing on transparency, its
   grey mask, or a small JPEG. `Silhouette.Number` is the number of its box; a box with nothing in it has no silhouette.
   `Coverage` says how much of the box is filled, so a caller decides what is too little.
@@ -134,7 +134,7 @@ a class that only cuts takes an `ICutouts`.
   the report, so a program adds to the entry what it knows itself. `DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` record by themselves, and a program that
   follows its work with `StartAsync` and `FindAsync` makes the entry with `HistoryEntry.Of`. A cutout that found nothing has no entry, and neither has an embedding. A store that fails is a warning in the log: the pictures are answered in any case. A drawn PNG names its drawing
   and no words, so it can be handed on; `PictureMark.Find` reads that name until some program writes the picture anew.
-- **Pictures are kept for a limited time**, until `KeptUntil` of the report. Read them, then remove the work.
+- **Pictures are kept for a limited time**, until `ExpiresAt` of the report. Read them, then remove the work.
 - **`DrawAsync`, `EditAsync`, `CutOutAsync` and `EnlargeAsync` wait out a server that goes down under them** for `ImageryOptions.RetryTimeout`, a minute from its first
   silence unless set, and the first call is waited out too: a server that is off is reported once that time is over. Cancelling them
   removes the work from the server; after a failure it stays there, so work whose id you kept can still be found. `ReadPictureAsync`,
@@ -145,7 +145,7 @@ a class that only cuts takes an `ICutouts`.
 - **Models come and go.** `Models.GetAllAsync` says what each is for, which are installed, what each takes, who uses it and, in `UnusedSince`, whether
   nobody does; `Models.GetUnlistedAsync` names the weights on the server's disk that are of none of them. With a key that may
   manage models, `Models.InstallAsync` downloads one and `Models.TryRemoveAsync` deletes it; a model others still use is
-  refused with `RefusalTypes.InUse` and their names, unless `evenIfUsed` is set. `Models.AddAsync` puts another model of Hugging Face on the list: the server finds its size and its license
+  refused with `ErrorTypes.InUse` and their names, unless `evenIfUsed` is set. `Models.AddAsync` puts another model of Hugging Face on the list: the server finds its size and its license
   by itself, and refuses one it cannot run or one whose license forbids products. A model for something this version of the library does
   not know yet has the purpose `ModelPurpose.Unknown`.
 

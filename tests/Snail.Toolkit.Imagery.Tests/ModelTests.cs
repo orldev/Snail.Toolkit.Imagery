@@ -19,7 +19,7 @@ public sealed class ModelTests
         Assert.Equal(["folio"], model.UsedBy);
         Assert.Empty(model.SharedWith);
         Assert.Null(model.UnusedSince);
-        Assert.Equal((ModelPurpose.Drawing, 4), (model.Purpose, model.UsualSteps));
+        Assert.Equal((ModelPurpose.Drawing, 4), (model.Purpose, model.DefaultSteps));
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class ModelTests
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfModelOnItsWay(9)),
             ScriptedServer.IsGone(),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfInstalledModel()));
-        Heard<ImageryModel> heard = new();
+        RecordedProgress<ImageryModel> heard = new();
 
         ImageryModel model = await server.Client().Models.InstallAsync("z", heard);
 
@@ -58,7 +58,7 @@ public sealed class ModelTests
 
         ImageryModel model = await server.Client().Models.InstallAsync("z");
 
-        Assert.Equal("no network", model.Installation!.Failure!.Error);
+        Assert.Equal("no network", model.Installation!.Failure!.Message);
     }
 
     /// <summary>The model is neither there nor on its way: somebody removed it, and answering with it would read as success.</summary>
@@ -71,7 +71,7 @@ public sealed class ModelTests
 
         ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().Models.InstallAsync("z"));
 
-        Assert.Equal(RefusalTypes.NotFound, refused.Refusal.Type);
+        Assert.Equal(ErrorTypes.NotFound, refused.Error.Type);
     }
 
     /// <summary>A full disk answers with a status of 507, which is no outage: asking for the whole retry timeout would only delay the answer.</summary>
@@ -82,7 +82,7 @@ public sealed class ModelTests
 
         ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().Models.InstallAsync("z"));
 
-        Assert.Equal(RefusalTypes.NoSpace, refused.Refusal.Type);
+        Assert.Equal(ErrorTypes.NoSpace, refused.Error.Type);
         Assert.Single(server.Requests);
     }
 

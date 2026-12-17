@@ -2,7 +2,12 @@ using System.Net;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Snail.Toolkit.Imagery.Cutouts;
+using Snail.Toolkit.Imagery.Drawings;
+using Snail.Toolkit.Imagery.Embeddings;
+using Snail.Toolkit.Imagery.Enlargements;
 using Snail.Toolkit.Imagery.Extensions;
+using Snail.Toolkit.Imagery.Models;
 
 namespace Snail.Toolkit.Imagery.Tests;
 
@@ -66,6 +71,26 @@ public sealed class RegistrationTests
         SocketsHttpHandler transport = Assert.IsType<SocketsHttpHandler>(handler);
         Assert.Equal(TimeSpan.FromMinutes(5), transport.PooledConnectionLifetime);
         Assert.Equal(TimeSpan.FromSeconds(10), transport.ConnectTimeout);
+    }
+
+    /// <summary>A class that only cuts out takes an <see cref="ICutouts"/> in its constructor and never hears of the rest.</summary>
+    [Theory]
+    [InlineData(typeof(IDrawings))]
+    [InlineData(typeof(ICutouts))]
+    [InlineData(typeof(IEnlargements))]
+    [InlineData(typeof(IEmbeddings))]
+    [InlineData(typeof(IModels))]
+    public void AddImagery_ForOnePartOfTheClient_RegistersIt(Type part)
+    {
+        using ServiceProvider services = new ServiceCollection()
+            .AddImagery(options =>
+            {
+                options.Address = "http://mini.test";
+                options.ApiKey = "k1";
+            })
+            .BuildServiceProvider();
+
+        Assert.IsAssignableFrom(part, services.GetRequiredService(part));
     }
 
     private sealed class Keeping : HttpMessageHandler

@@ -18,7 +18,7 @@ public enum CutoutState
     [JsonStringEnumMemberName("cut")]
     Cut = 2,
 
-    /// <summary>Finished without silhouettes: <see cref="CutoutReport.Failure"/> says why.</summary>
+    /// <summary>Finished without silhouettes: <see cref="WorkReport.Failure"/> says why.</summary>
     [JsonStringEnumMemberName("failed")]
     Failed = 3
 }

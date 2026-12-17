@@ -62,7 +62,7 @@ public sealed class OutageTests
     [Fact]
     public async Task Draw_WhenAQuestionTimesOutUnderTheDefaultSettings_AsksAgain()
     {
-        MovedTime time = new();
+        InstantTime time = new();
         ImageryOptions usual = new();
         ScriptedServer server = new(
             ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting")),
@@ -94,7 +94,7 @@ public sealed class OutageTests
     [Fact]
     public async Task Draw_WhenTheServerDiesLateInAHeldQuestion_StillHasItsWholeRetryTimeout()
     {
-        MovedTime time = new();
+        InstantTime time = new();
         Func<HttpResponseMessage>[] gone = [.. Enumerable.Repeat(ScriptedServer.IsGone(), 15)];
         ScriptedServer server = new(
         [
@@ -153,7 +153,7 @@ public sealed class OutageTests
     [Fact]
     public async Task Draw_ThroughASilence_IsLoggedAtItsStartAndItsEnd()
     {
-        Written log = new();
+        RecordedLog log = new();
         ScriptedServer server = new(
             ScriptedServer.IsGone(),
             ScriptedServer.IsGone(),

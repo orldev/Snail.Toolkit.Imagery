@@ -1,20 +1,20 @@
 using Microsoft.Extensions.Logging;
 
-namespace Snail.Toolkit.Imagery;
+namespace Snail.Toolkit.Imagery.Http;
 
-/// <summary>Asks again a server that stopped answering, until it answers or has been silent for <paramref name="limit"/>, and a busy one until it is free.</summary>
+/// <summary>Asks again a server that stopped answering, until it answers or has been silent for <paramref name="timeout"/>, and a busy one until it is free.</summary>
 /// <remarks>
 /// The silence is counted from the first failure and not from the question: the server may hold a question for 50 seconds
 /// and a call may time out after 100, which is the default retry timeout of 60 spent before the first retry.
 /// A busy server is there and says so: its refusal ends a silence, and no limit but the caller's holds for it, as none does
 /// for work that stands in line.
 /// </remarks>
-internal sealed class RetryPolicy(TimeSpan limit, TimeProvider time, ILogger logger)
+internal sealed class RetryPolicy(TimeSpan timeout, TimeProvider time, ILogger logger)
 {
-    private static readonly TimeSpan PauseBetweenTries = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
 
-    /// <summary>The answer to <paramref name="ask"/>, which is asked again after an outage or a busy server; any other refusal ends the asking at once.</summary>
-    public async Task<T> AskAsync<T>(Func<Task<T>> ask, CancellationToken cancellationToken)
+    /// <summary>The answer to <paramref name="call"/>, which is asked again after an outage or a busy server; any other error ends the calling at once.</summary>
+    public async Task<T> RunAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
     {
         long? silentSince = null;
         bool isBusy = false;
@@ -23,35 +23,35 @@ internal sealed class RetryPolicy(TimeSpan limit, TimeProvider time, ILogger log
         {
             try
             {
-                T answer = await ask().ConfigureAwait(false);
+                T answer = await call().ConfigureAwait(false);
 
                 NoteReturn(silentSince);
 
                 return answer;
             }
-            catch (ImageryException refused) when (Refusals.IsBusy(refused))
+            catch (ImageryException exception) when (ServerErrors.IsBusy(exception))
             {
                 NoteReturn(silentSince);
                 silentSince = null;
 
                 if (!isBusy)
-                    Log.IsBusy(logger, refused.Message);
+                    Log.IsBusy(logger, exception.Message);
 
                 isBusy = true;
             }
-            catch (Exception failure) when (IsOutage(failure, cancellationToken))
+            catch (Exception exception) when (IsOutage(exception, cancellationToken))
             {
                 bool isFirst = silentSince is null;
                 silentSince ??= time.GetTimestamp();
 
-                if (time.GetElapsedTime(silentSince.Value) >= limit)
+                if (time.GetElapsedTime(silentSince.Value) >= timeout)
                     throw;
 
                 if (isFirst)
-                    Log.WentSilent(logger, limit, failure.Message);
+                    Log.WentSilent(logger, timeout, exception.Message);
             }
 
-            await Task.Delay(PauseBetweenTries, time, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(RetryDelay, time, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -61,11 +61,11 @@ internal sealed class RetryPolicy(TimeSpan limit, TimeProvider time, ILogger log
             Log.CameBack(logger, time.GetElapsedTime(since));
     }
 
-    private static bool IsOutage(Exception failure, CancellationToken cancellationToken) => failure switch
+    private static bool IsOutage(Exception exception, CancellationToken cancellationToken) => exception switch
     {
         HttpRequestException => true,
         OperationCanceledException => !cancellationToken.IsCancellationRequested,
-        ImageryException refused => Refusals.IsOutage(refused),
+        ImageryException answered => ServerErrors.IsOutage(answered),
         _ => false
     };
 }

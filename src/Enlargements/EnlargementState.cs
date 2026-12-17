@@ -18,7 +18,7 @@ public enum EnlargementState
     [JsonStringEnumMemberName("enlarged")]
     Enlarged = 2,
 
-    /// <summary>Finished without a picture: <see cref="EnlargementReport.Failure"/> says why.</summary>
+    /// <summary>Finished without a picture: <see cref="WorkReport.Failure"/> says why.</summary>
     [JsonStringEnumMemberName("failed")]
     Failed = 3
 }

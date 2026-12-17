@@ -37,7 +37,7 @@ public sealed class DrawingTests
         ImageryException refused = await Assert.ThrowsAsync<ImageryException>(() => server.Client().Drawings.StartAsync(Id, Lemon));
 
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
-        Assert.Equal(new ImageryRefusal("too many", "wait", RefusalTypes.TooMany), refused.Refusal);
+        Assert.Equal(new ImageryError("too many", "wait", ErrorTypes.TooMany), refused.Error);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class DrawingTests
             ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfDrawing("waiting")),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawing")),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfDrawing("drawn")));
-        Heard<DrawingReport> heard = new();
+        RecordedProgress<DrawingReport> heard = new();
 
         DrawingReport report = await server.Client().Drawings.DrawAsync(Lemon, heard);
 
@@ -99,7 +99,7 @@ public sealed class DrawingTests
 
         DrawingReport report = await server.Client().Drawings.DrawAsync(Lemon);
 
-        Assert.Equal(RefusalTypes.Engine, report.Failure!.Type);
+        Assert.Equal(ErrorTypes.Engine, report.Failure!.Type);
     }
 
     /// <summary>A server that restarts keeps its drawings: the client asks again instead of losing one.</summary>
@@ -134,7 +134,7 @@ public sealed class DrawingTests
 
         ImageryException failure = await Assert.ThrowsAsync<ImageryException>(() => server.Client().Drawings.DrawAsync(Lemon));
 
-        Assert.Equal(RefusalTypes.NotFound, failure.Refusal.Type);
+        Assert.Equal(ErrorTypes.NotFound, failure.Error.Type);
     }
 
     [Fact]

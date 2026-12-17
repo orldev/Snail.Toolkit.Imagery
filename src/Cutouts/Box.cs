@@ -5,4 +5,4 @@ namespace Snail.Toolkit.Imagery.Cutouts;
 /// <param name="Top">The top edge.</param>
 /// <param name="Right">The right edge, past the left one.</param>
 /// <param name="Bottom">The bottom edge, below the top one.</param>
-public sealed record PictureBox(double Left, double Top, double Right, double Bottom);
+public sealed record Box(double Left, double Top, double Right, double Bottom);

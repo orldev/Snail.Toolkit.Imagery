@@ -15,5 +15,5 @@ public sealed record Embedding
     public ReadOnlyMemory<float> Vector { get; set; }
 
     /// <summary>Why there is no vector; null when there is one.</summary>
-    public ImageryRefusal? Failure { get; init; }
+    public ImageryError? Failure { get; init; }
 }

@@ -34,7 +34,7 @@ public sealed class EnlargementTests
             ScriptedServer.Answers(HttpStatusCode.Accepted, Reports.OfEnlargement("waiting")),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfEnlargement("enlarging")),
             ScriptedServer.Answers(HttpStatusCode.OK, Reports.OfEnlargement("enlarged")));
-        Heard<EnlargementReport> heard = new();
+        RecordedProgress<EnlargementReport> heard = new();
 
         await server.Client().Enlargements.EnlargeAsync(Picture, progress: heard);
 
@@ -49,7 +49,7 @@ public sealed class EnlargementTests
 
         EnlargementReport report = await server.Client().Enlargements.EnlargeAsync(Picture);
 
-        Assert.Equal(RefusalTypes.Engine, report.Failure!.Type);
+        Assert.Equal(ErrorTypes.Engine, report.Failure!.Type);
     }
 
     /// <summary>The first answer is lost: what is sent the second time is the same enlargement, picture and all.</summary>

@@ -6,6 +6,7 @@ using Snail.Toolkit.Imagery.Drawings;
 using Snail.Toolkit.Imagery.Embeddings;
 using Snail.Toolkit.Imagery.Enlargements;
 using Snail.Toolkit.Imagery.History;
+using Snail.Toolkit.Imagery.Http;
 using Snail.Toolkit.Imagery.Models;
 
 namespace Snail.Toolkit.Imagery;
@@ -13,7 +14,7 @@ namespace Snail.Toolkit.Imagery;
 /// <summary><see cref="IImageryClient"/> over one <see cref="HttpClient"/> configured by AddImagery.</summary>
 public sealed class ImageryClient : IImageryClient
 {
-    private readonly HttpTransport _transport;
+    private readonly Transport _transport;
 
     /// <summary>A client over <paramref name="http"/>, whose address, key and timeout are already set.</summary>
     /// <param name="http">What carries the calls.</param>
@@ -31,16 +32,16 @@ public sealed class ImageryClient : IImageryClient
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(options);
 
-        ILogger told = logger ?? NullLogger<ImageryClient>.Instance;
-        RetryPolicy retries = new(options.Value.RetryTimeout, time ?? TimeProvider.System, told);
-        HistoryRecorder recorder = new(history, told);
+        logger ??= NullLogger<ImageryClient>.Instance;
+        RetryPolicy retryPolicy = new(options.Value.RetryTimeout, time ?? TimeProvider.System, logger);
+        HistoryRecorder recorder = new(history, logger);
 
-        _transport = new HttpTransport(http, retries);
-        Drawings = new RemoteDrawings(_transport, recorder);
-        Cutouts = new RemoteCutouts(_transport, recorder);
-        Enlargements = new RemoteEnlargements(_transport, recorder);
-        Embeddings = new RemoteEmbeddings(_transport);
-        Models = new RemoteModels(_transport);
+        _transport = new Transport(http, retryPolicy);
+        Drawings = new HttpDrawings(_transport, recorder);
+        Cutouts = new HttpCutouts(_transport, recorder);
+        Enlargements = new HttpEnlargements(_transport, recorder);
+        Embeddings = new HttpEmbeddings(_transport);
+        Models = new HttpModels(_transport);
     }
 
     /// <inheritdoc/>
