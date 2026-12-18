@@ -63,7 +63,7 @@ public static class ServiceCollectionExtensions
             {
                 ImageryOptions options = provider.GetRequiredService<IOptions<ImageryOptions>>().Value;
 
-                client.BaseAddress = new Uri(options.Address.TrimEnd('/') + "/");
+                client.BaseAddress = new Uri($"{options.Address.TrimEnd('/')}/");
                 client.Timeout = options.Timeout;
                 client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
             });
@@ -101,7 +101,7 @@ public static class ServiceCollectionExtensions
         builder
             .Validate(
                 options => Uri.TryCreate(options.Address, UriKind.Absolute, out Uri? address)
-                            && (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps)
+                            && (string.Equals(address.Scheme, Uri.UriSchemeHttp, StringComparison.Ordinal) || string.Equals(address.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal))
                             && options.Address.AsSpan().IndexOfAny('?', '#') < 0,
                 $"'{ImageryOptions.SectionName}:{nameof(ImageryOptions.Address)}' has to be an absolute http or https address without a query or a fragment.")
             .Validate(

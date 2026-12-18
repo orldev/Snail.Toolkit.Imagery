@@ -11,7 +11,7 @@ internal static class Reports
         $$"""
         {
           "id": "{{id}}", "state": "{{state}}", "model": "m", "steps": 4, "urgency": "normal", "askedAt": "2026-12-16T10:00:00Z", "failure": {{FailureOf(state)}},
-          "pictures": {{(state == "drawn" ? $$"""[{"number":1,"seed":{{seed}},"width":1024,"height":1024,"bytes":12}]""" : "[]")}}
+          "pictures": {{(string.Equals(state, "drawn", StringComparison.Ordinal) ? $$"""[{"number":1,"seed":{{seed}},"width":1024,"height":1024,"bytes":12}]""" : "[]")}}
         }
         """;
 
@@ -19,7 +19,7 @@ internal static class Reports
         $$"""
         {
           "id": "{{id}}", "state": "{{state}}", "model": "m", "urgency": "normal", "width": 640, "height": 480, "askedAt": "2026-12-16T10:00:00Z", "failure": {{FailureOf(state)}},
-          "silhouettes": {{(state == "cut" ? """[{"number":1,"coverage":0.25,"sureness":null}]""" : "[]")}}
+          "silhouettes": {{(string.Equals(state, "cut", StringComparison.Ordinal) ? """[{"number":1,"coverage":0.25,"sureness":null}]""" : "[]")}}
         }
         """;
 
@@ -53,5 +53,5 @@ internal static class Reports
     public static string OfModelOnItsWay(long doneBytes, string? failure = null) =>
         OfAbsentModel($$"""{"askedAt":"2026-12-16T10:00:00Z","doneBytes":{{doneBytes}},"failure":{{(failure is null ? "null" : $$"""{"error":"{{failure}}","hint":null,"type":"engine"}""")}}}""");
 
-    private static string FailureOf(string state) => state == "failed" ? Broken : "null";
+    private static string FailureOf(string state) => string.Equals(state, "failed", StringComparison.Ordinal) ? Broken : "null";
 }
