@@ -7,8 +7,8 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <VersionPrefix>0.1.1</VersionPrefix>
-    <SnailPackageBaseline>0.1.0</SnailPackageBaseline>
+    <VersionPrefix>0.1.2</VersionPrefix>
+    <SnailPackageBaseline>0.1.1</SnailPackageBaseline>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/orldev/Snail.Toolkit.Imagery</RepositoryUrl>
     <PackageProjectUrl>https://github.com/orldev/Snail.Toolkit.Imagery</PackageProjectUrl>
