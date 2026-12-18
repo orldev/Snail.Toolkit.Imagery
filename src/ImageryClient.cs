@@ -35,7 +35,7 @@ public sealed class ImageryClient : IImageryClient
         logger ??= NullLogger<ImageryClient>.Instance;
         time ??= TimeProvider.System;
         RetryPolicy retryPolicy = new(options.Value.RetryTimeout, time, logger);
-        HistoryRecorder recorder = new(history, logger);
+        HistoryRecorder recorder = new(history, time, logger);
 
         _transport = new Transport(http, retryPolicy, time);
         Drawings = new HttpDrawings(_transport, recorder);
